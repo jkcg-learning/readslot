@@ -20,6 +20,7 @@
     "demo:capture": "node scripts/capture-demo.mjs",
     "video:setup": "npm --prefix marketing/video ci",
     "video:render": "npm --prefix marketing/video run render",
+    "video:package": "npm --prefix marketing/video run package",
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {

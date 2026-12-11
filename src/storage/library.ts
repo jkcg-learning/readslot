@@ -1,4 +1,9 @@
-import { emptyLibrary, librarySchema, type Library } from "../domain/library";
+import {
+  emptyLibrary,
+  encodeBackup,
+  librarySchema,
+  type Library,
+} from "../domain/library";
 
 const database = "readslot-local";
 
@@ -59,6 +64,8 @@ export async function changeLibrary(
         updated = librarySchema.parse(request.result ?? emptyLibrary());
         update(updated);
         updated = librarySchema.parse(updated);
+        // shortcut: one bounded snapshot; split per-item stores if measured write latency grows.
+        encodeBackup(updated);
         store.put(updated, "current");
       } catch (error) {
         failure = error;

@@ -1,8 +1,9 @@
 # ReadSlot — 60-second YouTube demo brief
 
-Status: Real product captures, local owner-clone narration, captions, and Remotion
-source are prepared. Opening and transition draft rendered; final export checks
-are in progress. See DELIVERY.md for the current handoff status.
+Status: Finished 60-second export, SRT captions, poster, and source are available.
+Actual product footage and owner-clone local narration were checked through
+sampled frames, metadata, loudness measurement, and local speech transcription.
+See HANDOFF.md for evidence and the remaining subjective listening check.
 
 ## Deliverable
 

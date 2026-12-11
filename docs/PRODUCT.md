@@ -223,6 +223,8 @@ instead of enabling paid overage or switching providers.
 14. A JSON export/import round trip preserves the library and review history.
     Reject malformed or unsupported files before changing the library, preserve
     conflicts, and exclude all secrets from export. Never send data to a sync service.
+    A committed snapshot must fit the same 20 MB limit as its compact export;
+    reject oversized writes before they could produce an unrestorable backup.
 15. The core save-to-follow-up journey works with keyboard and pointer controls
     in a narrow Chrome side panel, with labeled errors and visible focus.
 16. The final demo is 60 seconds and shows actual save, next-up, completion,

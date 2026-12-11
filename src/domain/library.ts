@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Bound saved libraries and backups equally so every committed library can be restored. */
+export const MAX_BACKUP_BYTES = 20_000_000;
+
 const instant = z.iso.datetime();
 const id = z.uuid();
 const topic = z.string().trim().min(1).max(60);
@@ -212,7 +215,7 @@ export function removeItem(library: Library, itemId: string) {
 
 /** Validate an entire backup before any storage mutation. */
 export function parseBackup(text: string): Library {
-  if (new TextEncoder().encode(text).length > 20_000_000)
+  if (new TextEncoder().encode(text).length > MAX_BACKUP_BYTES)
     throw new Error("Backup exceeds the 20 MB import limit.");
   try {
     return librarySchema.parse(JSON.parse(text));
@@ -221,6 +224,17 @@ export function parseBackup(text: string): Library {
       "This is not a supported ReadSlot backup. Your library has not changed.",
     );
   }
+}
+
+/** Serialize validated data within the same byte limit used by import. */
+export function encodeBackup(library: Library): string {
+  const text = JSON.stringify(library);
+  if (new TextEncoder().encode(text).length > MAX_BACKUP_BYTES) {
+    throw new Error(
+      "The local shelf has reached its 20 MB backup limit. Export your saved library, then remove unneeded pages or source text before adding more.",
+    );
+  }
+  return text;
 }
 
 /** Merge a backup by ID, keeping divergent records and remapping their relationships. */

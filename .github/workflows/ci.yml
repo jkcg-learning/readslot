@@ -33,3 +33,5 @@ jobs:
         working-directory: marketing/video
       - run: npm run check
         working-directory: marketing/video
+      - run: sha256sum -c SHA256SUMS
+        working-directory: artifacts

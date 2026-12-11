@@ -20,9 +20,12 @@ npm --prefix marketing/video run compositions
 npm --prefix marketing/video run still
 npm --prefix marketing/video run render:draft
 npm run video:render
+npm run video:package
 ```
 
-`npm --prefix marketing/video run dev` opens Studio for source editing. Scene
+`npm run video:package` checks media metadata, applies two-pass speech loudness
+normalization, and copies the MP4, SRT, poster, and Chrome ZIP into `artifacts/`
+with hashes. `npm --prefix marketing/video run dev` opens Studio for source editing. Scene
 timings are authored in `src/Video.tsx`; narration text and timing slots live in
 `scenes.json`. Captions use phrase timing proportional to actual generated voice
 duration, with `Caption`-compatible JSON and an SRT export. Verify spoken words
@@ -33,6 +36,8 @@ The capture script optionally accepts a single scene name, e.g.
 as the Chrome side panel, recorded as extension tabs in an isolated Chromium
 profile. Only the original loopback article is permission-granted in that copy.
 The source article in `tests/fixtures/article.html` is original synthetic text.
+Recording uses an 840 × 1080 viewport at 200% page zoom, matching the recording
+dimensions so there is no grey padding around the actual UI.
 
 The summary scene uses a manually authored illustrative draft, labeled in the
 video; editing and approval are real UI actions. No key or live Groq response is
@@ -53,3 +58,12 @@ used or claimed. This allows a truthful demo without disclosing credentials.
 Final outputs live in `out/`. Raw captures, WAV clips, model weights, and the
 voice embedding are ignored; keep your own local copies for repeat rendering.
 Uploading to YouTube is a separate action.
+
+Optional local speech-content inspection, without uploading the clip:
+
+```sh
+UV_CACHE_DIR=.cache/uv HF_HOME=.cache/huggingface uv run --with faster-whisper==1.2.1 python marketing/video/scripts/check-audio.py artifacts/readslot-demo.mp4
+```
+
+This verifies a machine transcript, not the speaker's identity or subjective
+voice quality. Final listening remains useful before publishing.
