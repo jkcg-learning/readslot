@@ -3,6 +3,7 @@ node_modules
 .wxt
 .cache
 .local
+artifacts/readslot-*-chrome
 package-lock.json
 marketing/video/package-lock.json
 marketing/video/.agents

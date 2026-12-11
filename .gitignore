@@ -1,4 +1,5 @@
 node_modules/
+artifacts/readslot-*-chrome/
 .output/
 .wxt/
 .cache/

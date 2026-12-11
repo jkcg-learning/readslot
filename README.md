@@ -14,12 +14,19 @@ Requires Node 22.18+ and npm for development; Chrome 116+ to use the extension.
 1. Run `npm ci` and `npm run build` in this folder.
 2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**,
    and select this project's `.output/chrome-mv3` directory.
-3. Pin ReadSlot. On a webpage, click its toolbar icon and choose **Save this page**.
+3. Pin ReadSlot. On a webpage, click its toolbar icon, choose **Save this page**,
+   and approve access to that site when Chrome asks.
 
-After loading the built extension, no development server is needed. If you
-change sites while the panel stays open and Chrome withholds page access, click
-the toolbar icon again before saving. Restricted browser pages cannot be captured;
-some sites save as links only, with source-text paste available.
+After loading the built extension, no development server is needed. Save works
+when you switch sites with the panel open; each new site needs your approval.
+The Save button shows the current site's name. Tab metadata identifies that
+page; article content is read only after you choose Save and grant site access.
+Restricted browser pages cannot be captured; some sites save as links only,
+with source-text paste available.
+
+For an existing unpacked installation, replace the files in the same folder and
+click ReadSlot's reload arrow in `chrome://extensions`. Keeping the same folder
+preserves its extension identity and local library. Settings shows the version.
 
 ## Everyday flow
 
@@ -58,11 +65,14 @@ or deleting its profile data. The local store is not an encrypted vault.
 | `npm run video:setup`                                                           | Install pinned video dependencies                         |
 | `npm run video:render`                                                          | Export the 60-second `ReadSlotDemo` MP4                   |
 
-The E2E harness grants only its owned loopback fixture origin in an isolated
-extension copy. It verifies capture, form-value exclusion, local edits, reading
-completion, follow-ups, no-key AI failure, and offline restart. Unit tests cover
-review history and provider boundaries with mocked responses. Live Groq access
-requires the owner's key and is not inferred from those tests.
+The E2E harness uses the production manifest in an isolated profile, starting
+without site grants. It verifies the first Save request and user gesture, then
+simulates native consent through Chrome's extension manager and activates that
+site through the real optional-permission API. It checks capture across two
+sites, form-value exclusion, local edits, reading completion, follow-ups, no-key
+AI failure, and offline restart. Native consent dialog interaction is not
+automated. Unit tests cover denied access, navigation races, review history,
+and provider boundaries. Live Groq access requires the owner's key.
 
 ## Architecture and demo
 

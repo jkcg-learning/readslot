@@ -72,11 +72,18 @@ snapshot is a bounded v0.1 shortcut; split per-item stores if write latency grow
 
 ## Permission and secret boundaries
 
-Use `sidePanel`, `activeTab`, `scripting`, `storage`, `alarms`, and `notifications`.
-Use optional HTTP(S) site permissions for capture when a direct panel click has
-no active-tab grant; ask only for the current origin. Groq's optional host
-permission is granted separately when the owner configures AI. Do not request
-identity, browsing-history, cookies, or storage-sync access.
+Use `sidePanel`, `tabs`, `scripting`, `storage`, `alarms`, and `notifications`.
+The `tabs` permission supplies active-page URL/title metadata even without an
+`activeTab` gesture. Observe active-tab changes while the panel is mounted;
+hold the target in memory without persisting browsing history. Save requests
+only that site's optional HTTP(S) host pattern before its first `await`, keeping
+Chrome's user gesture. Chrome host patterns cover the requested scheme/hostname
+across ports. Recheck the active tab and exact URL after consent; reject page
+changes instead of saving another article. Denial saves nothing. An authorized
+site that blocks extraction can still be saved as a link.
+
+Groq's optional host permission is granted separately when the owner configures
+AI. Do not request identity, browsing-history, cookies, or storage-sync access.
 
 Accept a page-capture request only from the extension UI and validate tab IDs,
 URLs, and message shape. Inject a packaged extraction function into the clicked

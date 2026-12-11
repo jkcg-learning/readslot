@@ -1,6 +1,61 @@
 import { browser } from "wxt/browser";
 import type { Capture } from "../domain/library";
 
+/** Active webpage metadata held in memory while the panel is open. */
+export type CaptureTarget = { tabId: number; url: string };
+
+function webpage(url: string) {
+  try {
+    const parsed = new URL(url);
+    return ["https:", "http:"].includes(parsed.protocol) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Track the active webpage without reading content or persisting browsing history. */
+export function observeActivePage(
+  onChange: (target: CaptureTarget | null) => void,
+): () => void {
+  let alive = true;
+  let generation = 0;
+  const refresh = () => {
+    const request = ++generation;
+    void browser.tabs.query({ active: true, currentWindow: true }).then(
+      ([tab]) => {
+        if (!alive || request !== generation) return;
+        onChange(
+          tab?.id && tab.url && webpage(tab.url)
+            ? { tabId: tab.id, url: tab.url }
+            : null,
+        );
+      },
+      () => {
+        if (alive && request === generation) onChange(null);
+      },
+    );
+  };
+  const updated = (
+    _tabId: number,
+    change: { url?: string; status?: string },
+  ) => {
+    if (change.url || change.status === "complete") refresh();
+  };
+  const focused = (windowId: number) => {
+    if (windowId !== browser.windows.WINDOW_ID_NONE) refresh();
+  };
+  browser.tabs.onActivated.addListener(refresh);
+  browser.tabs.onUpdated.addListener(updated);
+  browser.windows.onFocusChanged.addListener(focused);
+  refresh();
+  return () => {
+    alive = false;
+    browser.tabs.onActivated.removeListener(refresh);
+    browser.tabs.onUpdated.removeListener(updated);
+    browser.windows.onFocusChanged.removeListener(focused);
+  };
+}
+
 function extractVisiblePage() {
   const root = (
     document.querySelector("article") ??
@@ -23,36 +78,52 @@ function extractVisiblePage() {
   };
 }
 
-/** Capture only the active authorized webpage; metadata remains usable if extraction fails. */
-export async function captureCurrentPage(): Promise<Capture> {
+/** Request this site's access within the Save gesture, then capture the unchanged active page. */
+export async function captureCurrentPage(
+  target: CaptureTarget | null,
+): Promise<Capture> {
+  const requested = target && webpage(target.url);
+  if (
+    !target ||
+    !Number.isInteger(target.tabId) ||
+    target.tabId <= 0 ||
+    !requested
+  )
+    throw new Error(
+      "Open a normal HTTP(S) webpage, then choose Save this page.",
+    );
+  // Keep this request before any await: Chrome requires the original Save gesture.
+  const granted = await browser.permissions.request({
+    origins: [`${requested.protocol}//${requested.hostname}/*`],
+  });
+  if (!granted)
+    throw new Error(
+      `Page not saved. Allow access to ${requested.hostname} when you choose Save this page.`,
+    );
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id || !tab.url)
+  if (tab?.id !== target.tabId || tab.url !== target.url)
     throw new Error(
-      "Click the ReadSlot toolbar icon on this page, then choose Save page to grant access.",
+      "The active page changed while access was requested. Choose Save this page again.",
     );
-  if (!/^https?:\/\//.test(tab.url))
-    throw new Error(
-      "Chrome restricts this page. Open a normal HTTP(S) webpage to save it.",
-    );
+  const metadata = {
+    url: target.url,
+    title: tab.title ?? target.url,
+    sourceText: "",
+    faviconUrl: tab.favIconUrl ?? null,
+  };
+  let result: ReturnType<typeof extractVisiblePage> | undefined;
   try {
     const results = await browser.scripting.executeScript({
-      target: { tabId: tab.id },
+      target: { tabId: target.tabId },
       func: extractVisiblePage,
     });
-    return {
-      ...(results[0]?.result ?? {
-        url: tab.url,
-        title: tab.title ?? tab.url,
-        sourceText: "",
-      }),
-      faviconUrl: tab.favIconUrl ?? null,
-    };
+    result = results[0]?.result;
   } catch {
-    return {
-      url: tab.url,
-      title: tab.title ?? tab.url,
-      sourceText: "",
-      faviconUrl: tab.favIconUrl ?? null,
-    };
+    return metadata;
   }
+  if (result && result.url !== target.url)
+    throw new Error(
+      "The page changed while saving. Choose Save this page again.",
+    );
+  return { ...metadata, ...result };
 }
