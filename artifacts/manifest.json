@@ -1,0 +1,35 @@
+{
+  "durationSeconds": 60,
+  "video": {
+    "codec": "h264",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frames": 1800
+  },
+  "audio": {
+    "codec": "aac",
+    "sampleRate": 48000,
+    "channels": 2,
+    "targetLufs": -16,
+    "targetTruePeakDb": -1.5
+  },
+  "files": {
+    "readslot-demo.mp4": {
+      "bytes": 2393682,
+      "sha256": "20ca6951f5a9a927ec98b2199ed946b1cc719e5a42b567a9b44bc866807ec04d"
+    },
+    "readslot-demo.srt": {
+      "bytes": 1037,
+      "sha256": "9fd46c040d64496151ced2e8795d0e4321ce49f40294b437e5dda52222e3726d"
+    },
+    "readslot-poster.png": {
+      "bytes": 174338,
+      "sha256": "d74935d67b23856ac4df48d96b76d8daa6f6d560ff781db67dd96c5ced18eb69"
+    },
+    "readslot-0.1.0-chrome.zip": {
+      "bytes": 134584,
+      "sha256": "d9bd2ef337e294c21380028b1e59d87f7a35073a0489642b220695ae49a71a65"
+    }
+  }
+}

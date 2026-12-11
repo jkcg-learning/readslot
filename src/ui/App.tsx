@@ -9,6 +9,8 @@ import { browser } from "wxt/browser";
 import {
   addCapture,
   emptyLibrary,
+  encodeBackup,
+  MAX_BACKUP_BYTES,
   mergeBackup,
   parseBackup,
   recommend,
@@ -1310,7 +1312,7 @@ function Settings({
       const current = await loadLibrary();
       const timestamp = new Date().toISOString();
       const url = URL.createObjectURL(
-        new Blob([JSON.stringify(current, null, 2)], {
+        new Blob([encodeBackup(current)], {
           type: "application/json",
         }),
       );
@@ -1410,7 +1412,7 @@ function Settings({
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (!file) return;
-              if (file.size > 20_000_000) {
+              if (file.size > MAX_BACKUP_BYTES) {
                 onError(new Error("Choose a backup smaller than 20 MB."));
                 return;
               }

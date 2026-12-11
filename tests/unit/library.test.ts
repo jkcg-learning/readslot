@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addCapture,
   emptyLibrary,
+  encodeBackup,
   librarySchema,
   mergeBackup,
   parseBackup,
@@ -140,6 +141,19 @@ describe("review history and reminders", () => {
 });
 
 describe("backup boundary", () => {
+  it("refuses a library larger than its own restore limit", () => {
+    const { library } = fixture();
+    const template = library.items[0]!;
+    const content = "x".repeat(100_000);
+    library.items = Array.from({ length: 105 }, (_, index) => ({
+      ...template,
+      id: crypto.randomUUID(),
+      url: `https://example.com/${index}`,
+      sourceText: content,
+      notes: content,
+    }));
+    expect(() => encodeBackup(library)).toThrow("20 MB backup limit");
+  });
   it("round-trips approved history and merges conflicts without replacing notes", () => {
     const { library, first } = fixture();
     library.summaries.push(draft(first));
@@ -150,7 +164,7 @@ describe("backup boundary", () => {
       "Approved",
       early,
     );
-    expect(parseBackup(JSON.stringify(library))).toEqual(library);
+    expect(parseBackup(encodeBackup(library))).toEqual(library);
     expect(mergeBackup(library, parseBackup(JSON.stringify(library)))).toEqual(
       library,
     );

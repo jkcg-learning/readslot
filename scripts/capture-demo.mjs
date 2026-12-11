@@ -5,7 +5,10 @@ import { addCapture, emptyLibrary } from "../src/domain/library.ts";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve(".cache/ms-playwright");
 const { chromium } = await import("@playwright/test");
-const root = resolve(".local", `capture-${Date.now()}`);
+const root = resolve(
+  ".local",
+  `capture-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
+);
 const output = resolve("marketing/video/public");
 const only = process.argv[2];
 await mkdir(output, { recursive: true });
@@ -28,8 +31,8 @@ await writeFile(join(extension, "manifest.json"), JSON.stringify(manifest));
 const context = await chromium.launchPersistentContext(join(root, "profile"), {
   channel: "chromium",
   headless: true,
-  viewport: { width: 420, height: 540 },
-  recordVideo: { dir: join(root, "raw"), size: { width: 420, height: 540 } },
+  viewport: { width: 840, height: 1080 },
+  recordVideo: { dir: join(root, "raw"), size: { width: 840, height: 1080 } },
   args: [
     `--disable-extensions-except=${extension}`,
     `--load-extension=${extension}`,
@@ -90,6 +93,7 @@ async function seed(page, data) {
     data,
   );
   await page.reload();
+  await page.addStyleTag({ content: "body { zoom: 2; }" });
 }
 async function record(name, seconds, data, actions) {
   if (only && name !== only) return;
@@ -164,7 +168,8 @@ try {
     await page.waitForTimeout(2000);
     await page.getByRole("button", { name: "10 min", exact: true }).click();
     await page.locator(".next-card").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2000);
+    await page.locator(".urgent-callout").scrollIntoViewIfNeeded();
   });
   const review = structuredClone(base);
   review.summaries.push({

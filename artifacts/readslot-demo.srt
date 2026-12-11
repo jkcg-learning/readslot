@@ -1,0 +1,55 @@
+1
+00:00:00,000 --> 00:00:02,176
+I save useful pages every day.
+
+2
+00:00:02,176 --> 00:00:05,440
+Finding time to read them is the hard part.
+
+3
+00:00:06,000 --> 00:00:09,360
+ReadSlot helps me choose what to read next.
+
+4
+00:00:11,000 --> 00:00:16,005
+I save a page, confirm its topic, and set a deadline.
+
+5
+00:00:16,005 --> 00:00:18,280
+The reading estimate stays editable.
+
+6
+00:00:21,000 --> 00:00:25,053
+When I have ten minutes, I get one clear suggestion.
+
+7
+00:00:25,053 --> 00:00:27,080
+Longer urgent reads stay visible.
+
+8
+00:00:31,000 --> 00:00:33,587
+After reading, I keep my notes.
+
+9
+00:00:33,587 --> 00:00:38,760
+Optional Groq drafts a summary for me to approve, edit, or reject.
+
+10
+00:00:43,000 --> 00:00:48,101
+I schedule a re-read, add an action item, or set a progress check.
+
+11
+00:00:48,101 --> 00:00:51,240
+Each next step stays attached to the page.
+
+12
+00:00:54,000 --> 00:00:56,640
+One useful read at a time.
+
+13
+00:00:56,640 --> 00:00:57,080
+ReadSlot.
+
+14
+00:00:57,080 --> 00:00:59,280
+Make time for what matters.

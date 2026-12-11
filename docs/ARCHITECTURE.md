@@ -65,6 +65,11 @@ the complete local library and format version, never credentials. Imports are
 size-limited and validated before writes. Merge IDs and retain conflicting
 content with new IDs; do not silently replace local notes or revisions.
 
+Enforce the same 20 MB UTF-8 limit before committing a local snapshot and when
+importing a backup. Export compact JSON so every saved snapshot can be restored.
+An over-limit write aborts without changing previously saved data. The single
+snapshot is a bounded v0.1 shortcut; split per-item stores if write latency grows.
+
 ## Permission and secret boundaries
 
 Use `sidePanel`, `activeTab`, `scripting`, `storage`, `alarms`, and `notifications`.

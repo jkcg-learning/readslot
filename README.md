@@ -76,4 +76,10 @@ footage with Remotion scenes, the owner's locally generated clone narration,
 and captions. Its illustrative summary draft is labeled; the review actions are
 real. No live Groq result is claimed without an actual provider run.
 
+Ready-to-use files are in [artifacts](artifacts/): the MP4, SRT captions, poster,
+and extension ZIP. Run `npm run video:package` after rendering to normalize speech
+and package these files with hashes. [YouTube copy](artifacts/YOUTUBE.md) includes
+a draft title, description, and chapter markers. The
+[handoff report](docs/HANDOFF.md) records verification and its limits.
+
 Private software. Copyright 2026 Jyothish CHANDRASENAN. All Rights Reserved.
