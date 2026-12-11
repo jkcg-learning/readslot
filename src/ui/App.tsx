@@ -22,7 +22,11 @@ import {
   type Summary,
 } from "../domain/library";
 import { loadLibrary, changeLibrary } from "../storage/library";
-import { captureCurrentPage } from "../browser/capture";
+import {
+  captureCurrentPage,
+  observeActivePage,
+  type CaptureTarget,
+} from "../browser/capture";
 import { generateInsights } from "../ai/groq";
 
 type Save = (update: (library: Library) => void) => Promise<void>;
@@ -114,7 +118,11 @@ export function App() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [minutes, setMinutes] = useState<number | null>(null);
+  const [captureTarget, setCaptureTarget] = useState<CaptureTarget | null>(
+    null,
+  );
   const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => observeActivePage(setCaptureTarget), []);
   useEffect(() => {
     let active = true;
     const refresh = () => {
@@ -158,7 +166,7 @@ export function App() {
     setError("");
     setNotice("");
     try {
-      const page = await captureCurrentPage();
+      const page = await captureCurrentPage(captureTarget);
       let itemId = "";
       await save((data) => {
         itemId = addCapture(data, page);
@@ -310,7 +318,11 @@ export function App() {
             </span>
             <span>
               {busy ? "Saving page…" : "Save this page"}
-              <small>Add the current tab to your shelf</small>
+              <small>
+                {captureTarget
+                  ? `Save from ${host(captureTarget.url)}`
+                  : "Choose a webpage to save"}
+              </small>
             </span>
             <Icon name="arrow" />
           </button>
@@ -1469,7 +1481,8 @@ function Settings({
         </p>
         <h2 className="settings-subhead">Made for a little focus</h2>
         <p className="field-help">
-          ReadSlot 0.1.0 · {library.items.length} local pages
+          ReadSlot {browser.runtime.getManifest().version} ·{" "}
+          {library.items.length} local pages
           <br />
           Make time for what matters.
         </p>

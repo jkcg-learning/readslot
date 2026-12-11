@@ -27,9 +27,9 @@
       "bytes": 174338,
       "sha256": "d74935d67b23856ac4df48d96b76d8daa6f6d560ff781db67dd96c5ced18eb69"
     },
-    "readslot-0.1.0-chrome.zip": {
-      "bytes": 134584,
-      "sha256": "d9bd2ef337e294c21380028b1e59d87f7a35073a0489642b220695ae49a71a65"
+    "readslot-0.1.1-chrome.zip": {
+      "bytes": 134920,
+      "sha256": "d5419f8b3d5307ba923a74e84834898f53d6dc0f2c762d1287626fa0f64b593b"
     }
   }
 }

@@ -6,6 +6,10 @@ import { join } from "node:path";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const output = join(root, "artifacts");
+const { version } = JSON.parse(
+  await readFile(join(root, "package.json"), "utf8"),
+);
+const extensionZip = `readslot-${version}-chrome.zip`;
 const movie = join(root, "marketing/video/out/readslot-demo.mp4");
 await mkdir(output, { recursive: true });
 const measure = spawnSync(
@@ -69,10 +73,7 @@ const normalize = spawnSync(
   { encoding: "utf8" },
 );
 if (normalize.status !== 0) throw new Error(normalize.stderr);
-await copyFile(
-  join(root, ".output/readslot-0.1.0-chrome.zip"),
-  join(output, "readslot-0.1.0-chrome.zip"),
-);
+await copyFile(join(root, ".output", extensionZip), join(output, extensionZip));
 await copyFile(
   join(root, "marketing/video/out/readslot-demo.srt"),
   join(output, "readslot-demo.srt"),
@@ -113,7 +114,7 @@ for (const filename of [
   "readslot-demo.mp4",
   "readslot-demo.srt",
   "readslot-poster.png",
-  "readslot-0.1.0-chrome.zip",
+  extensionZip,
 ]) {
   const data = await readFile(join(output, filename));
   files[filename] = {

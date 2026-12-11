@@ -3,8 +3,9 @@
 Decision: **Do now**. Owner accepted the local desktop scope, Fast Mode, and
 incremental commits/pushes. Repository: private `jkcg-learning/readslot`.
 
-Status: Implementation and local verification complete; final pull request and
-default-branch CI confirmation are tracked in issue #1 and the delivery board.
+Status: MVP merged through PR #2; default-branch CI passed at `efd0f6c` and
+issue #1 is complete. The owner-reported first-save permission fix is tracked
+in issue #3; it has a separate review branch and delivery card.
 
 ## Accepted scope
 
@@ -19,8 +20,10 @@ No paid service is authorized. No live Groq result is inferred from fixtures.
 
 ## Verification
 
-- Application: lint, strict typecheck, 12 deterministic tests, production build,
-  and one real-browser save/read/follow-up/offline-restart test pass locally.
+- Application: lint, strict typecheck, 25 deterministic tests, production build,
+  and one real-browser first-save/site-switch/read/follow-up/offline-restart
+  journey pass locally. Native consent is simulated through Chrome's manager;
+  actual site permissions and extraction use Chrome's APIs.
 - Video source: lint/typecheck and 60-second composition listing pass. Four
   actual UI recordings and seven locally generated narration clips are available.
 - Final packaged MP4: 60 seconds, 1,800 frames, 1920 × 1080, H.264/yuv420p,
@@ -30,3 +33,13 @@ No paid service is authorized. No live Groq result is inferred from fixtures.
 
 The repository was created after initial local implementation at the owner's
 request. Move the delivery card to Done only when final default-branch CI is green.
+
+## First-save fix, issue #3
+
+Decision: **Do now**. The owner's error report authorizes this repair. A side-panel
+click does not grant `activeTab`; the previous test pre-granted a host and missed
+the first-save failure. Track the active page through tab metadata, request only
+its site's content access within Save's user gesture, and reject navigation races
+or denied permission. Remove the dependency on `activeTab`. Ship 0.1.1 and update
+the owner's existing unpacked folder in place, preserving local data. The demo
+and deferred scope stay as delivered.
