@@ -1,0 +1,56 @@
+[
+  {
+    "start": 0,
+    "duration": 6,
+    "title": "Saved for later.\nStill unread.",
+    "label": "THE READING BACKLOG",
+    "narration": "I save useful pages every day. Finding time to read them is the hard part."
+  },
+  {
+    "start": 6,
+    "duration": 5,
+    "title": "ReadSlot.",
+    "label": "MAKE TIME FOR WHAT MATTERS",
+    "narration": "ReadSlot helps me choose what to read next."
+  },
+  {
+    "start": 11,
+    "duration": 10,
+    "title": "Give a page\na moment.",
+    "label": "01 / SAVE WITH INTENT",
+    "capture": "capture-save.webm",
+    "narration": "I save a page, confirm its topic, and set a deadline. The reading estimate stays editable."
+  },
+  {
+    "start": 21,
+    "duration": 10,
+    "title": "Ten minutes?\nOne clear next read.",
+    "label": "02 / CHOOSE WHAT FITS",
+    "capture": "capture-now.webm",
+    "narration": "When I have ten minutes, I get one clear suggestion. Longer urgent reads stay visible."
+  },
+  {
+    "start": 31,
+    "duration": 12,
+    "title": "Keep the insight.\nYou approve it.",
+    "label": "03 / READ, NOTE, REVIEW",
+    "capture": "capture-review.webm",
+    "sample": true,
+    "narration": "After reading, I keep my notes. Optional Groq drafts a summary for me to approve, edit, or reject."
+  },
+  {
+    "start": 43,
+    "duration": 11,
+    "title": "A useful thought.\nA real next step.",
+    "label": "04 / CLOSE THE LOOP",
+    "capture": "capture-followup.webm",
+    "narration": "I schedule a re-read, add an action item, or set a progress check. Each next step stays attached to the page."
+  },
+  {
+    "start": 54,
+    "duration": 6,
+    "title": "Make time for\nwhat matters.",
+    "label": "READSLOT / LOCAL DESKTOP CHROME",
+    "narration": "One useful read at a time. ReadSlot. Make time for what matters."
+  }
+]

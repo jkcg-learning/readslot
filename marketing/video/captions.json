@@ -1,0 +1,100 @@
+[
+  {
+    "text": "I save useful pages every day.",
+    "startMs": 0,
+    "endMs": 2176,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Finding time to read them is the hard part.",
+    "startMs": 2176,
+    "endMs": 5440,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "ReadSlot helps me choose what to read next.",
+    "startMs": 6000,
+    "endMs": 9360,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "I save a page, confirm its topic, and set a deadline.",
+    "startMs": 11000,
+    "endMs": 16005,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "The reading estimate stays editable.",
+    "startMs": 16005,
+    "endMs": 18280,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "When I have ten minutes, I get one clear suggestion.",
+    "startMs": 21000,
+    "endMs": 25053.333333333332,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Longer urgent reads stay visible.",
+    "startMs": 25053.333333333332,
+    "endMs": 27080,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "After reading, I keep my notes.",
+    "startMs": 31000,
+    "endMs": 33586.666666666664,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Optional Groq drafts a summary for me to approve, edit, or reject.",
+    "startMs": 33586.666666666664,
+    "endMs": 38760,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "I schedule a re-read, add an action item, or set a progress check.",
+    "startMs": 43000,
+    "endMs": 48100.95238095238,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Each next step stays attached to the page.",
+    "startMs": 48100.95238095238,
+    "endMs": 51240,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "One useful read at a time.",
+    "startMs": 54000,
+    "endMs": 56640,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "ReadSlot.",
+    "startMs": 56640,
+    "endMs": 57080,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Make time for what matters.",
+    "startMs": 57080,
+    "endMs": 59280,
+    "timestampMs": null,
+    "confidence": null
+  }
+]

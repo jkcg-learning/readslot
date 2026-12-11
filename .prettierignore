@@ -1,0 +1,14 @@
+node_modules
+.output
+.wxt
+.cache
+.local
+package-lock.json
+marketing/video/package-lock.json
+marketing/video/.agents
+marketing/video/.claude
+marketing/video/out
+marketing/video/public
+test-results
+playwright-report
+coverage

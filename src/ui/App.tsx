@@ -1,0 +1,1477 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { browser } from "wxt/browser";
+import {
+  addCapture,
+  emptyLibrary,
+  mergeBackup,
+  parseBackup,
+  recommend,
+  removeItem,
+  reviewSummary,
+  type Followup,
+  type Library,
+  type ReadingItem,
+  type Summary,
+} from "../domain/library";
+import { loadLibrary, changeLibrary } from "../storage/library";
+import { captureCurrentPage } from "../browser/capture";
+import { generateInsights } from "../ai/groq";
+
+type Save = (update: (library: Library) => void) => Promise<void>;
+type IconName =
+  | "book"
+  | "clock"
+  | "plus"
+  | "arrow"
+  | "check"
+  | "back"
+  | "settings"
+  | "download"
+  | "close";
+const paths: Record<IconName, ReactNode> = {
+  book: (
+    <>
+      <path d="M3 5.5c3-1 6-.6 9 1.5 3-2.1 6-2.5 9-1.5v13c-3-1-6-.6-9 1.5-3-2.1-6-2.5-9-1.5z" />
+      <path d="M12 7v13" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
+  check: <path d="m5 12 4 4L19 6" />,
+  back: <path d="M19 12H5m5-5-5 5 5 5" />,
+  settings: (
+    <>
+      <path d="m9 3-.8 2.4-2.5.5-.8 2.4L6.5 10v4l-1.6 1.7.8 2.4 2.5.5L9 21h6l.8-2.4 2.5-.5.8-2.4-1.6-1.7v-4l1.6-1.7-.8-2.4-2.5-.5L15 3z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  download: <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />,
+  close: <path d="m6 6 12 12M6 18 18 6" />,
+};
+function Icon({ name }: { name: IconName }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+function host(url: string) {
+  return new URL(url).hostname.replace(/^www\./, "");
+}
+function dateLabel(iso: string | null) {
+  if (!iso) return "No deadline yet";
+  const date = new Date(iso);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return "Due today";
+  if (date < today) return "Overdue";
+  return `Due ${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+}
+function localInput(iso: string | null) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+function instant(value: FormDataEntryValue | null) {
+  return value ? new Date(String(value)).toISOString() : null;
+}
+function message(error: unknown) {
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Your saved library is still here.";
+}
+
+/** Local reading workspace. All writes are explicit and AI is called only from user actions. */
+export function App() {
+  const [library, setLibrary] = useState<Library>(emptyLibrary);
+  const [loaded, setLoaded] = useState(false);
+  const [view, setView] = useState<"now" | "library" | "settings">("now");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [minutes, setMinutes] = useState<number | null>(null);
+  const channel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      void loadLibrary()
+        .then((value) => {
+          if (active) {
+            setLibrary(value);
+            setLoaded(true);
+          }
+        })
+        .catch((failure) => {
+          if (active) setError(message(failure));
+        });
+    };
+    refresh();
+    channel.current = new BroadcastChannel("readslot-library");
+    channel.current.onmessage = refresh;
+    void browser.runtime
+      .sendMessage({ type: "library-changed" })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      channel.current?.close();
+    };
+  }, []);
+  const save: Save = async (update) => {
+    try {
+      const next = await changeLibrary(update);
+      setLibrary(next);
+      channel.current?.postMessage("changed");
+      void browser.runtime
+        .sendMessage({ type: "library-changed" })
+        .catch(() => undefined);
+    } catch (failure) {
+      setError(message(failure));
+      throw failure;
+    }
+  };
+  async function capture() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const page = await captureCurrentPage();
+      let itemId = "";
+      await save((data) => {
+        itemId = addCapture(data, page);
+      });
+      setSelected(itemId);
+      setNotice(
+        page.sourceText
+          ? "Page saved on this computer."
+          : "Link saved. Add source text or notes if the page could not be captured.",
+      );
+    } catch (failure) {
+      setError(message(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const item = library.items.find((entry) => entry.id === selected);
+  const pending = library.items.filter((entry) =>
+    ["queued", "reading"].includes(entry.status),
+  );
+  const next = recommend(library.items, minutes);
+  const open = (id: string) => {
+    setSelected(id);
+    setError("");
+    setNotice("");
+  };
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <button
+          className="brand"
+          onClick={() => {
+            setSelected(null);
+            setView("now");
+          }}
+          aria-label="ReadSlot home"
+        >
+          <span className="brand-mark">
+            <Icon name="book" />
+          </span>
+          <span>
+            ReadSlot<span className="brand-dot">.</span>
+          </span>
+        </button>
+        <span className="local-label">
+          <span />
+          LOCAL
+        </span>
+        <button
+          className={`icon-button ${view === "settings" ? "active" : ""}`}
+          aria-label="Settings"
+          onClick={() => {
+            setSelected(null);
+            setView("settings");
+          }}
+        >
+          <Icon name="settings" />
+        </button>
+      </header>
+      {!item && (
+        <nav className="tabs" aria-label="Workspace">
+          <button
+            className={view === "now" ? "selected" : ""}
+            onClick={() => setView("now")}
+          >
+            Now
+          </button>
+          <button
+            className={view === "library" ? "selected" : ""}
+            onClick={() => setView("library")}
+          >
+            Library{" "}
+            <span>
+              {
+                library.items.filter((entry) => entry.status !== "archived")
+                  .length
+              }
+            </span>
+          </button>
+        </nav>
+      )}
+      {error && (
+        <div className="banner error" role="alert">
+          <span>{error}</span>
+          <button aria-label="Dismiss error" onClick={() => setError("")}>
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+      {notice && (
+        <div className="banner success" role="status">
+          {notice}
+        </div>
+      )}
+      {!loaded ? (
+        <main>
+          <p className="muted" role="status">
+            Opening your local shelf…
+          </p>
+        </main>
+      ) : item ? (
+        <ItemDetail
+          key={item.id}
+          item={item}
+          library={library}
+          save={save}
+          back={() => setSelected(null)}
+          onError={(failure) => setError(message(failure))}
+          onNotice={setNotice}
+        />
+      ) : view === "settings" ? (
+        <Settings
+          library={library}
+          save={save}
+          onError={(failure) => setError(message(failure))}
+          onNotice={setNotice}
+        />
+      ) : view === "library" ? (
+        <LibraryView
+          library={library}
+          open={open}
+          capture={capture}
+          busy={busy}
+        />
+      ) : (
+        <main>
+          <div className="eyebrow">
+            {new Date().toLocaleDateString(undefined, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+          </div>
+          <h1>
+            A little time.
+            <br />
+            <span>A clear next step.</span>
+          </h1>
+          <p className="intro">
+            You don’t have to read everything. Start with one worthwhile page.
+          </p>
+          <button
+            className="save-page"
+            onClick={() => void capture()}
+            disabled={busy}
+          >
+            <span className="circle-plus">
+              <Icon name="plus" />
+            </span>
+            <span>
+              {busy ? "Saving page…" : "Save this page"}
+              <small>Add the current tab to your shelf</small>
+            </span>
+            <Icon name="arrow" />
+          </button>
+          <section className="time-picker" aria-label="Available reading time">
+            <div className="section-label">
+              <Icon name="clock" />
+              <span>How much time do you have?</span>
+            </div>
+            <div className="time-options">
+              {[5, 10, 20, 30].map((value) => (
+                <button
+                  key={value}
+                  aria-pressed={minutes === value}
+                  onClick={() => setMinutes(value)}
+                >
+                  {value}
+                  <small> min</small>
+                </button>
+              ))}
+              <button
+                aria-pressed={minutes === null}
+                onClick={() => setMinutes(null)}
+              >
+                Any
+              </button>
+            </div>
+          </section>
+          <div className="section-heading">
+            <h2>Your next read</h2>
+            <span>One page at a time</span>
+          </div>
+          {next.nothingFits && (
+            <p className="callout">
+              Nothing fits that time yet. Here’s the shortest option—choose it
+              or give yourself a little longer.
+            </p>
+          )}
+          {next.next ? (
+            <article className="next-card">
+              <div className="card-kicker">
+                <span>
+                  <span className="glow-dot" />
+                  PICKED FOR YOU
+                </span>
+                <span>
+                  {next.next.estimatedMinutes
+                    ? `${next.next.estimatedMinutes} min`
+                    : "Time unknown"}
+                </span>
+              </div>
+              <h2>{next.next.title}</h2>
+              <p>{host(next.next.url)}</p>
+              <div className="next-meta">
+                <span>{dateLabel(next.next.dueAt)}</span>
+                {next.next.topics[0] && <span>{next.next.topics[0]}</span>}
+              </div>
+              <button
+                className="light-button"
+                onClick={() => open(next.next!.id)}
+              >
+                Make room for this <Icon name="arrow" />
+              </button>
+            </article>
+          ) : (
+            <div className="empty-card">
+              <span className="empty-icon">
+                <Icon name="book" />
+              </span>
+              <h3>
+                {library.items.length
+                  ? "A little breathing room."
+                  : "Your next good read starts here."}
+              </h3>
+              <p>
+                {library.items.length
+                  ? "Your reading queue is clear. Follow-ups are waiting below if you have any."
+                  : "Save a page you care about. We’ll help you give it a moment."}
+              </p>
+            </div>
+          )}
+          {next.urgent && (
+            <button
+              className="urgent-callout"
+              onClick={() => open(next.urgent!.id)}
+            >
+              <Icon name="clock" />
+              <span>
+                More urgent, needs longer
+                <strong>
+                  {next.urgent.title} · {next.urgent.estimatedMinutes ?? "?"}{" "}
+                  min
+                </strong>
+              </span>
+              <Icon name="arrow" />
+            </button>
+          )}
+          <div className="shelf-stats">
+            <div>
+              <strong>{pending.length}</strong>
+              <span>on your shelf</span>
+            </div>
+            <div>
+              <strong>
+                {pending.reduce(
+                  (total, entry) => total + (entry.estimatedMinutes ?? 0),
+                  0,
+                )}
+                <small> min</small>
+              </strong>
+              <span>estimated reading</span>
+            </div>
+            <div>
+              <strong>
+                {
+                  library.items.filter((entry) => entry.status === "read")
+                    .length
+                }
+              </strong>
+              <span>finished</span>
+            </div>
+          </div>
+          <FollowupList
+            library={library}
+            save={save}
+            open={open}
+            onError={(failure) => setError(message(failure))}
+          />
+          <footer className="app-footer">
+            <span className="tiny-dot" /> Your shelf stays on this computer.
+          </footer>
+        </main>
+      )}
+    </div>
+  );
+}
+
+function LibraryView({
+  library,
+  open,
+  capture,
+  busy,
+}: {
+  library: Library;
+  open: (id: string) => void;
+  capture: () => Promise<void>;
+  busy: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [topic, setTopic] = useState("All topics");
+  const [status, setStatus] = useState("active");
+  const topics = [
+    ...new Set(library.items.flatMap((item) => item.topics)),
+  ].sort();
+  const items = library.items
+    .filter(
+      (item) =>
+        (status === "all" ||
+          (status === "active"
+            ? ["queued", "reading"].includes(item.status)
+            : item.status === status)) &&
+        (topic === "All topics" || item.topics.includes(topic)) &&
+        `${item.title} ${item.url} ${item.topics.join(" ")}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999") ||
+        b.createdAt.localeCompare(a.createdAt),
+    );
+  return (
+    <main>
+      <div className="eyebrow">A PLACE FOR WHAT MATTERS</div>
+      <h1>
+        Your reading shelf<span className="brand-dot">.</span>
+      </h1>
+      <p className="intro">Give each page a purpose. Let the rest go.</p>
+      <button
+        className="primary wide"
+        onClick={() => void capture()}
+        disabled={busy}
+      >
+        <Icon name="plus" />
+        Save this page
+      </button>
+      <label className="search-field">
+        <span className="sr-only">Search saved pages</span>
+        <input
+          type="search"
+          placeholder="Find a page or topic…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
+      <div className="filter-row">
+        <label>
+          <span className="sr-only">Filter by topic</span>
+          <select
+            value={topic}
+            onChange={(event) => setTopic(event.target.value)}
+          >
+            <option>All topics</option>
+            {topics.map((entry) => (
+              <option key={entry}>{entry}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Filter by reading status</span>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="active">To read</option>
+            <option value="read">Finished</option>
+            <option value="archived">Archived</option>
+            <option value="all">All pages</option>
+          </select>
+        </label>
+      </div>
+      <div className="section-heading">
+        <h2>
+          {items.length} {items.length === 1 ? "page" : "pages"}
+        </h2>
+      </div>
+      <div className="page-list">
+        {items.map((item) => (
+          <button
+            key={item.id}
+            className="page-row"
+            onClick={() => open(item.id)}
+          >
+            <span className="page-monogram">
+              {host(item.url).slice(0, 1).toUpperCase()}
+            </span>
+            <span className="page-row-body">
+              <small>{host(item.url)}</small>
+              <strong>{item.title}</strong>
+              <span>
+                {item.estimatedMinutes
+                  ? `${item.estimatedMinutes} min`
+                  : "Time unknown"}{" "}
+                <span className="separator">·</span>{" "}
+                {item.status === "read" ? "Finished" : dateLabel(item.dueAt)}
+              </span>
+              {item.topics.length > 0 && (
+                <span className="topic-text">{item.topics.join(" / ")}</span>
+              )}
+            </span>
+            <Icon name="arrow" />
+          </button>
+        ))}
+      </div>
+      {!items.length && (
+        <div className="empty-card">
+          <Icon name="book" />
+          <h3>A little space on your shelf.</h3>
+          <p>Save a page or change the filters to find your reads.</p>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function ItemDetail({
+  item,
+  library,
+  save,
+  back,
+  onError,
+  onNotice,
+}: {
+  item: ReadingItem;
+  library: Library;
+  save: Save;
+  back: () => void;
+  onError: (failure: unknown) => void;
+  onNotice: (text: string) => void;
+}) {
+  const [notes, setNotes] = useState(item.notes);
+  const [noteStatus, setNoteStatus] = useState("Saved locally");
+  const [busy, setBusy] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [actionTitle, setActionTitle] = useState("");
+  const [source, setSource] = useState<"text" | "notes">(
+    item.sourceText ? "text" : "notes",
+  );
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const patch = async (update: Partial<ReadingItem>) =>
+    save((data) => {
+      const current = data.items.find((entry) => entry.id === item.id);
+      if (!current) throw new Error("This page has been removed.");
+      Object.assign(current, update, { updatedAt: new Date().toISOString() });
+    });
+  async function runAI(task: "summary" | "topics") {
+    setBusy(true);
+    try {
+      const stored = await browser.storage.session.get("groqKey");
+      if (typeof stored.groqKey !== "string" || !stored.groqKey)
+        throw new Error(
+          "Add your Groq key in Settings for this browser session.",
+        );
+      const permitted = await browser.permissions.contains({
+        origins: ["https://api.groq.com/*"],
+      });
+      if (!permitted) throw new Error("Enable Groq access in Settings first.");
+      controller.current = new AbortController();
+      const timer = setTimeout(() => controller.current?.abort(), 45_000);
+      let result;
+      try {
+        result = await generateInsights(
+          stored.groqKey,
+          source === "text" ? item.sourceText : notes,
+          task,
+          controller.current.signal,
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+      if (task === "topics") setSuggestions(result.topics);
+      else {
+        if (!result.summary.trim())
+          throw new Error(
+            "Groq returned an empty summary. No draft was saved.",
+          );
+        await save((data) => {
+          if (!data.items.some((entry) => entry.id === item.id))
+            throw new Error("This page has been removed.");
+          data.summaries.push({
+            id: crypto.randomUUID(),
+            itemId: item.id,
+            originalText: result.summary,
+            text: result.summary,
+            status: "draft",
+            sourceKind: source === "notes" ? "notes" : item.sourceKind,
+            suggestedTopics: result.topics,
+            suggestedActions: result.actions,
+            model: "openai/gpt-oss-20b",
+            createdAt: new Date().toISOString(),
+            reviewedAt: null,
+          });
+        });
+      }
+      onNotice(
+        result.partial
+          ? "Draft uses the first 18,000 characters only. Review it against the complete page."
+          : task === "topics"
+            ? "Topic suggestions are ready for your review."
+            : "A draft is ready. Your approval makes it part of your notes.",
+      );
+    } catch (failure) {
+      onError(
+        failure instanceof DOMException && failure.name === "AbortError"
+          ? new Error(
+              "Generation stopped or timed out. Your local work is safe.",
+            )
+          : failure,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function updateMetadata(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    try {
+      await patch({
+        title: String(data.get("title")).trim(),
+        estimatedMinutes: data.get("estimate")
+          ? Number(data.get("estimate"))
+          : null,
+        topics: [
+          ...new Set(
+            String(data.get("topics"))
+              .split(",")
+              .map((entry) => entry.trim())
+              .filter(Boolean),
+          ),
+        ],
+        dueAt: instant(data.get("dueAt")),
+        remindAt: instant(data.get("remindAt")),
+      });
+      onNotice("Reading details saved locally.");
+    } catch (failure) {
+      onError(failure);
+    }
+  }
+  const summaries = library.summaries
+    .filter((summary) => summary.itemId === item.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return (
+    <main className="detail-view">
+      <button className="text-button back" onClick={back}>
+        <Icon name="back" />
+        Back to your shelf
+      </button>
+      <div className="eyebrow">{host(item.url)}</div>
+      <h1 className="detail-title">{item.title}</h1>
+      <div className="detail-meta">
+        <span className={`pill ${item.status === "read" ? "green" : ""}`}>
+          {item.status === "read"
+            ? "Finished"
+            : item.status === "archived"
+              ? "Archived"
+              : "On your shelf"}
+        </span>
+        <span>
+          {item.estimatedMinutes
+            ? `${item.estimatedMinutes} min read`
+            : "Reading time unknown"}
+        </span>
+      </div>
+      <div className="action-row">
+        <button
+          className="primary"
+          onClick={() => {
+            void browser.tabs.create({ url: item.url }).catch(onError);
+          }}
+        >
+          Open page <Icon name="arrow" />
+        </button>
+        <button
+          className="secondary"
+          onClick={() =>
+            void patch(
+              item.status === "read"
+                ? { status: "queued", readAt: null }
+                : { status: "read", readAt: new Date().toISOString() },
+            ).catch(onError)
+          }
+        >
+          <Icon name="check" />
+          {item.status === "read" ? "Read again" : "Mark as read"}
+        </button>
+      </div>
+      <details className="disclosure">
+        <summary>
+          Reading details <span>Deadline, topic & reminder</span>
+        </summary>
+        <form
+          onSubmit={(event) => void updateMetadata(event)}
+          className="form-stack"
+        >
+          <label>
+            Page title
+            <input
+              name="title"
+              defaultValue={item.title}
+              maxLength={500}
+              required
+            />
+          </label>
+          <div className="two-columns">
+            <label>
+              Estimated minutes
+              <input
+                type="number"
+                name="estimate"
+                min="1"
+                max="1440"
+                defaultValue={item.estimatedMinutes ?? ""}
+                placeholder="Unknown"
+              />
+            </label>
+            <label>
+              Topics, comma separated
+              <input
+                name="topics"
+                defaultValue={item.topics.join(", ")}
+                maxLength={1000}
+                placeholder="Design, engineering…"
+              />
+            </label>
+          </div>
+          <label>
+            Read by
+            <input
+              type="datetime-local"
+              name="dueAt"
+              defaultValue={localInput(item.dueAt)}
+            />
+          </label>
+          <label>
+            Remind me
+            <input
+              type="datetime-local"
+              name="remindAt"
+              defaultValue={localInput(item.remindAt)}
+            />
+          </label>
+          <p className="field-help">
+            Times use {Intl.DateTimeFormat().resolvedOptions().timeZone}. Chrome
+            and your OS must allow notifications.
+          </p>
+          <button className="secondary" type="submit">
+            Save reading details
+          </button>
+        </form>
+      </details>
+      <section className="notes-section">
+        <div className="section-heading">
+          <h2>Your notes</h2>
+          <span role="status">{noteStatus}</span>
+        </div>
+        <textarea
+          className="notes-input"
+          aria-label="Your notes"
+          value={notes}
+          placeholder="What is worth keeping? A thought, a quote, a question…"
+          maxLength={100_000}
+          onChange={(event) => {
+            const value = event.target.value;
+            setNotes(value);
+            setNoteStatus("Saving…");
+            void patch({ notes: value })
+              .then(() => setNoteStatus("Saved locally"))
+              .catch(() =>
+                setNoteStatus("Not saved — keep this text and retry"),
+              );
+          }}
+        />
+      </section>
+      <details className="disclosure">
+        <summary>
+          Saved source text{" "}
+          <span>
+            {item.sourceText
+              ? `${item.sourceText.length.toLocaleString()} characters`
+              : "Link only"}
+          </span>
+        </summary>
+        <p className="field-help">
+          Best-effort capture. Paste the article text here if capture missed the
+          content you need.
+        </p>
+        <textarea
+          aria-label="Source text"
+          defaultValue={item.sourceText}
+          maxLength={100_000}
+          rows={7}
+          onBlur={(event) => {
+            if (event.target.value !== item.sourceText)
+              void patch({
+                sourceText: event.target.value,
+                sourceKind: "pasted",
+              }).catch(onError);
+          }}
+        />
+      </details>
+      <section className="ai-section">
+        <div className="section-heading">
+          <h2>Keep the useful parts</h2>
+          <span className="pill">OPTIONAL AI</span>
+        </div>
+        <p className="field-help">Groq drafts. You decide what stays.</p>
+        <label className="source-select">
+          Source for this request
+          <select
+            aria-label="AI source"
+            value={source}
+            onChange={(event) =>
+              setSource(event.target.value as "text" | "notes")
+            }
+          >
+            <option value="text">
+              Saved article text{item.sourceText ? "" : " (not available)"}
+            </option>
+            <option value="notes">My notes only</option>
+          </select>
+        </label>
+        <p className="field-help">
+          Only this source goes to Groq when you choose an AI action. Requests
+          use up to 18,000 characters.
+        </p>
+        <div className="action-row">
+          <button
+            className="secondary"
+            disabled={busy || item.status !== "read"}
+            onClick={() => void runAI("summary")}
+          >
+            {busy ? "Drafting…" : "Draft summary"}
+          </button>
+          <button
+            className="text-button"
+            disabled={busy}
+            onClick={() => void runAI("topics")}
+          >
+            Suggest topics
+          </button>
+        </div>
+        {item.status !== "read" && (
+          <p className="field-help">
+            Mark the page as read to draft a summary.
+          </p>
+        )}
+        {suggestions.length > 0 && (
+          <div className="suggestions">
+            {suggestions
+              .filter((entry) => !item.topics.includes(entry))
+              .map((entry) => (
+                <button
+                  className="chip"
+                  key={entry}
+                  onClick={() =>
+                    void patch({ topics: [...item.topics, entry] }).catch(
+                      onError,
+                    )
+                  }
+                >
+                  + {entry}
+                </button>
+              ))}
+            <button className="text-button" onClick={() => setSuggestions([])}>
+              Dismiss suggestions
+            </button>
+          </div>
+        )}
+        {summaries.map((summary) => (
+          <SummaryCard
+            key={summary.id}
+            summary={summary}
+            save={save}
+            onError={onError}
+            acceptTopic={(value) =>
+              void patch({
+                topics: [...new Set([...item.topics, value])],
+              }).catch(onError)
+            }
+            proposeAction={setActionTitle}
+          />
+        ))}
+      </section>
+      <section className="followup-section">
+        <div className="section-heading">
+          <h2>Make it useful later</h2>
+        </div>
+        <p className="field-help">
+          A re-read, a next action, or a check-in. Your call.
+        </p>
+        <form
+          className="form-stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            void save((current) => {
+              current.followups.push({
+                id: crypto.randomUUID(),
+                itemId: item.id,
+                type: String(data.get("type")) as Followup["type"],
+                title: String(data.get("title")).trim(),
+                dueAt: instant(data.get("date"))!,
+                notify: data.get("notify") === "on",
+                completedAt: null,
+              });
+            })
+              .then(() => {
+                form.reset();
+                setActionTitle("");
+                onNotice("Follow-up scheduled on this computer.");
+              })
+              .catch(onError);
+          }}
+        >
+          <label>
+            Follow-up title
+            <input
+              name="title"
+              value={actionTitle}
+              onChange={(event) => setActionTitle(event.target.value)}
+              placeholder="Try the idea in my own project"
+              maxLength={300}
+              required
+            />
+          </label>
+          <div className="two-columns">
+            <label>
+              Type
+              <select name="type">
+                <option value="action">Action item</option>
+                <option value="reread">Re-read</option>
+                <option value="progress">Progress check</option>
+              </select>
+            </label>
+            <label>
+              When
+              <input type="datetime-local" name="date" required />
+            </label>
+          </div>
+          <label className="check-label">
+            <input type="checkbox" name="notify" defaultChecked />
+            Remind me in Chrome
+          </label>
+          <button className="secondary" type="submit">
+            <Icon name="plus" />
+            Add follow-up
+          </button>
+        </form>
+        <FollowupList
+          library={library}
+          itemId={item.id}
+          save={save}
+          onError={onError}
+        />
+      </section>
+      <div className="danger-row">
+        <button
+          className="text-button"
+          onClick={() =>
+            void patch({
+              status: item.status === "archived" ? "queued" : "archived",
+            }).catch(onError)
+          }
+        >
+          {item.status === "archived" ? "Return to shelf" : "Archive page"}
+        </button>
+        <button
+          className="text-button danger"
+          onClick={() => {
+            if (
+              window.confirm(
+                "Delete this page, its notes, summary history, and follow-ups from this local library?",
+              )
+            )
+              void save((data) => removeItem(data, item.id))
+                .then(back)
+                .catch(onError);
+          }}
+        >
+          Delete page
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function SummaryCard({
+  summary,
+  save,
+  onError,
+  acceptTopic,
+  proposeAction,
+}: {
+  summary: Summary;
+  save: Save;
+  onError: (failure: unknown) => void;
+  acceptTopic: (value: string) => void;
+  proposeAction: (value: string) => void;
+}) {
+  const [text, setText] = useState(summary.text);
+  return (
+    <article className={`summary-card ${summary.status}`}>
+      <div className="section-heading">
+        <strong>
+          {summary.status === "draft"
+            ? "For your review"
+            : summary.status === "approved"
+              ? "Approved summary"
+              : "Rejected draft"}
+        </strong>
+        <span className="pill">{summary.status}</span>
+      </div>
+      <p className="field-help">
+        Source:{" "}
+        {summary.sourceKind === "notes"
+          ? "your notes"
+          : summary.sourceKind === "pasted"
+            ? "pasted text"
+            : "saved article"}{" "}
+        · {new Date(summary.createdAt).toLocaleDateString()}
+      </p>
+      {summary.status === "draft" ? (
+        <>
+          <textarea
+            aria-label="Summary draft"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            rows={7}
+            maxLength={20_000}
+          />
+          <div className="action-row">
+            <button
+              className="primary"
+              onClick={() =>
+                void save((data) =>
+                  reviewSummary(data, summary.id, "approved", text),
+                ).catch(onError)
+              }
+            >
+              <Icon name="check" />
+              Approve{text !== summary.originalText ? " edited" : ""}
+            </button>
+            <button
+              className="text-button"
+              onClick={() =>
+                void save((data) =>
+                  reviewSummary(data, summary.id, "rejected", text),
+                ).catch(onError)
+              }
+            >
+              Reject
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="summary-text">{summary.text}</p>
+      )}
+      {summary.text !== summary.originalText && (
+        <details>
+          <summary>Original generated draft</summary>
+          <p className="summary-text">{summary.originalText}</p>
+        </details>
+      )}
+      {summary.suggestedTopics.length > 0 && (
+        <div className="suggestions">
+          <p className="field-help">Accept a suggested topic</p>
+          {summary.suggestedTopics.map((entry) => (
+            <button
+              key={entry}
+              className="chip"
+              onClick={() => acceptTopic(entry)}
+            >
+              + {entry}
+            </button>
+          ))}
+        </div>
+      )}
+      {summary.suggestedActions.length > 0 && (
+        <details>
+          <summary>Suggested next steps</summary>
+          {summary.suggestedActions.map((entry) => (
+            <button
+              key={entry}
+              className="proposed-action"
+              onClick={() => proposeAction(entry)}
+            >
+              + {entry}
+              <small>
+                Fills the follow-up form; you choose when to schedule it.
+              </small>
+            </button>
+          ))}
+        </details>
+      )}
+    </article>
+  );
+}
+
+function FollowupList({
+  library,
+  save,
+  itemId,
+  open,
+  onError,
+}: {
+  library: Library;
+  save: Save;
+  itemId?: string;
+  open?: (id: string) => void;
+  onError: (failure: unknown) => void;
+}) {
+  const entries = library.followups
+    .filter(
+      (entry) =>
+        !entry.completedAt &&
+        (!itemId || entry.itemId === itemId) &&
+        library.items.some(
+          (item) => item.id === entry.itemId && item.status !== "archived",
+        ),
+    )
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  if (!entries.length) return null;
+  return (
+    <section className="next-steps">
+      {!itemId && (
+        <div className="section-heading">
+          <h2>Your next steps</h2>
+          <span>{entries.length} open</span>
+        </div>
+      )}
+      {entries.map((entry) => (
+        <div className="followup-row" key={entry.id}>
+          <button
+            className="complete-button"
+            aria-label={`Complete ${entry.title}`}
+            onClick={() =>
+              void save((data) => {
+                const record = data.followups.find(
+                  (followup) => followup.id === entry.id,
+                );
+                if (record) record.completedAt = new Date().toISOString();
+              }).catch(onError)
+            }
+          >
+            <Icon name="check" />
+          </button>
+          <button
+            className="followup-body"
+            disabled={!open}
+            onClick={() => open?.(entry.itemId)}
+          >
+            <strong>{entry.title}</strong>
+            <small>
+              {entry.type === "reread"
+                ? "Re-read"
+                : entry.type === "progress"
+                  ? "Progress check"
+                  : "Action"}{" "}
+              ·{" "}
+              {new Date(entry.dueAt).toLocaleString(undefined, {
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </small>
+          </button>
+          <button
+            className="snooze-button"
+            aria-label={`Snooze ${entry.title} one day`}
+            onClick={() =>
+              void save((data) => {
+                const record = data.followups.find(
+                  (followup) => followup.id === entry.id,
+                );
+                if (record)
+                  record.dueAt = new Date(
+                    Date.parse(record.dueAt) + 86_400_000,
+                  ).toISOString();
+              }).catch(onError)
+            }
+          >
+            +1d
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Settings({
+  library,
+  save,
+  onError,
+  onNotice,
+}: {
+  library: Library;
+  save: Save;
+  onError: (failure: unknown) => void;
+  onNotice: (text: string) => void;
+}) {
+  const [key, setKey] = useState("");
+  const [configured, setConfigured] = useState(false);
+  const [notification, setNotification] = useState("");
+  const [backup, setBackup] = useState<Library | null>(null);
+  const [lastExport, setLastExport] = useState("");
+  useEffect(() => {
+    void browser.storage.session
+      .get("groqKey")
+      .then((value) =>
+        setConfigured(typeof value.groqKey === "string" && !!value.groqKey),
+      );
+    void browser.notifications.getPermissionLevel().then(setNotification);
+    void browser.storage.local
+      .get("lastExportAt")
+      .then((value) =>
+        setLastExport(
+          typeof value.lastExportAt === "string" ? value.lastExportAt : "",
+        ),
+      );
+  }, []);
+  async function configure(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      if (!key.trim()) throw new Error("Enter your own Groq API key.");
+      const granted = await browser.permissions.request({
+        origins: ["https://api.groq.com/*"],
+      });
+      if (!granted)
+        throw new Error(
+          "Groq access was not enabled. Local reading features still work.",
+        );
+      await browser.storage.session.setAccessLevel({
+        accessLevel: "TRUSTED_CONTEXTS",
+      });
+      await browser.storage.session.set({ groqKey: key.trim() });
+      setConfigured(true);
+      setKey("");
+      onNotice(
+        "Groq is ready for requests you choose. The key lasts for this browser session.",
+      );
+    } catch (failure) {
+      onError(failure);
+    }
+  }
+  async function exportBackup() {
+    try {
+      const current = await loadLibrary();
+      const timestamp = new Date().toISOString();
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(current, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `readslot-backup-${timestamp.slice(0, 10)}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await browser.storage.local.set({ lastExportAt: timestamp });
+      setLastExport(timestamp);
+      onNotice(
+        "Backup export requested. Keep the downloaded file somewhere safe.",
+      );
+    } catch (failure) {
+      onError(failure);
+    }
+  }
+  return (
+    <main>
+      <div className="eyebrow">YOUR SHELF, YOUR CHOICES</div>
+      <h1>
+        Keep it simple<span className="brand-dot">.</span>
+      </h1>
+      <p className="intro">Local by default. AI when you ask.</p>
+      <section className="settings-card">
+        <h2>Optional Groq inference</h2>
+        <span className={`pill ${configured ? "green" : ""}`}>
+          {configured ? "Key active this session" : "Not configured"}
+        </span>
+        <p>
+          Your reading list and history stay here. When you request AI, the
+          chosen source text is sent to Groq. Nothing is sent just because you
+          save or finish a page.
+        </p>
+        <form
+          className="form-stack"
+          onSubmit={(event) => void configure(event)}
+        >
+          <label>
+            Your Groq API key
+            <input
+              type="password"
+              autoComplete="off"
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+              placeholder="Paste your own API key"
+              spellCheck={false}
+              required
+            />
+          </label>
+          <p className="field-help">
+            Use your Free account. The key is held for this Chrome session,
+            excluded from backups, and cleared on browser restart or extension
+            reload.
+          </p>
+          <button type="submit" className="primary">
+            Enable for this session
+          </button>
+        </form>
+        {configured && (
+          <button
+            className="text-button danger"
+            onClick={() =>
+              void browser.storage.session
+                .remove("groqKey")
+                .then(() => {
+                  setConfigured(false);
+                  onNotice("Groq key removed.");
+                })
+                .catch(onError)
+            }
+          >
+            Remove session key
+          </button>
+        )}
+      </section>
+      <section className="settings-card">
+        <h2>A copy you can keep</h2>
+        <p>
+          Your library lives in this Chrome profile. Export a backup before
+          removing the extension or clearing its stored data.
+        </p>
+        <button className="secondary" onClick={() => void exportBackup()}>
+          <Icon name="download" />
+          Export local backup
+        </button>
+        <p className="field-help">
+          {lastExport
+            ? `Last export requested: ${new Date(lastExport).toLocaleString()}`
+            : "No backup exported yet."}
+        </p>
+        <label className="file-label">
+          Restore or merge a backup
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (file.size > 20_000_000) {
+                onError(new Error("Choose a backup smaller than 20 MB."));
+                return;
+              }
+              void file
+                .text()
+                .then((text) => setBackup(parseBackup(text)))
+                .catch(onError);
+              event.target.value = "";
+            }}
+          />
+        </label>
+        {backup && (
+          <div className="import-preview">
+            <h3>Import preview</h3>
+            <p>
+              {backup.items.length} pages · {backup.summaries.length} summary
+              versions · {backup.followups.length} follow-ups
+            </p>
+            <p className="field-help">
+              Identical records are skipped. Conflicting versions are kept as
+              separate copies. Your current notes are preserved.
+            </p>
+            <button
+              className="primary"
+              onClick={() =>
+                void save((current) =>
+                  Object.assign(current, mergeBackup(current, backup)),
+                )
+                  .then(() => {
+                    setBackup(null);
+                    onNotice("Backup merged into your local shelf.");
+                  })
+                  .catch(onError)
+              }
+            >
+              Merge backup
+            </button>
+            <button className="text-button" onClick={() => setBackup(null)}>
+              Cancel
+            </button>
+          </div>
+        )}
+      </section>
+      <section className="settings-card">
+        <h2>Reminders</h2>
+        <p>
+          Chrome notification access:{" "}
+          <strong>{notification || "Checking…"}</strong>.
+        </p>
+        <p className="field-help">
+          Set reminder times on pages or follow-ups. Chrome needs to be running,
+          and your OS must allow its notifications. Sleeping devices can deliver
+          reminders late.
+        </p>
+        <h2 className="settings-subhead">Made for a little focus</h2>
+        <p className="field-help">
+          ReadSlot 0.1.0 · {library.items.length} local pages
+          <br />
+          Make time for what matters.
+        </p>
+      </section>
+    </main>
+  );
+}
