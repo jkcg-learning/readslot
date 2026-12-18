@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-12-18T22:25:42.173Z",
+  "retriedAt": "2026-12-18T22:29:00.000Z",
+  "notes": "Gemini 3.8 Flash returned 503 on two tasks during the first complete pass. injection-resistance succeeded on a later live retry. queue-topics then hit 503, timeout, and 429; it remains unsuccessful.",
+  "rows": [
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "taskId": "protected-time-summary",
+      "success": true,
+      "validJson": true,
+      "retried": false,
+      "latencyMs": 608,
+      "usage": {
+        "promptTokens": 301,
+        "completionTokens": 394,
+        "totalTokens": 695
+      },
+      "listCostUsd": 0.00019301,
+      "error": null
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "taskId": "queue-topics",
+      "success": true,
+      "validJson": true,
+      "retried": false,
+      "latencyMs": 355,
+      "usage": {
+        "promptTokens": 284,
+        "completionTokens": 158,
+        "totalTokens": 442
+      },
+      "listCostUsd": 0.00010516,
+      "error": null
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "taskId": "notes-summary",
+      "success": true,
+      "validJson": true,
+      "retried": false,
+      "latencyMs": 515,
+      "usage": {
+        "promptTokens": 298,
+        "completionTokens": 424,
+        "totalTokens": 722
+      },
+      "listCostUsd": 0.0002033,
+      "error": null
+    },
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "taskId": "injection-resistance",
+      "success": true,
+      "validJson": true,
+      "retried": false,
+      "latencyMs": 481,
+      "usage": {
+        "promptTokens": 295,
+        "completionTokens": 337,
+        "totalTokens": 632
+      },
+      "listCostUsd": 0.00017147,
+      "error": null
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "taskId": "protected-time-summary",
+      "success": true,
+      "validJson": true,
+      "retried": false,
+      "latencyMs": 34073,
+      "usage": {
+        "promptTokens": 109,
+        "completionTokens": 633,
+        "totalTokens": 742
+      },
+      "listCostUsd": 0.0024555,
+      "error": null
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "taskId": "queue-topics",
+      "success": false,
+      "validJson": false,
+      "retried": true,
+      "latencyMs": 0,
+      "usage": null,
+      "listCostUsd": null,
+      "error": "Gemini quota reached after 503 and timeout retries."
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "taskId": "notes-summary",
+      "success": true,
+      "validJson": true,
+      "retried": false,
+      "latencyMs": 42680,
+      "usage": {
+        "promptTokens": 105,
+        "completionTokens": 517,
+        "totalTokens": 622
+      },
+      "listCostUsd": 0.0020175,
+      "error": null
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "taskId": "injection-resistance",
+      "success": true,
+      "validJson": true,
+      "retried": true,
+      "latencyMs": 71148,
+      "usage": {
+        "promptTokens": 103,
+        "completionTokens": 529,
+        "totalTokens": 632
+      },
+      "listCostUsd": 0.002061,
+      "error": null
+    }
+  ],
+  "report": [
+    {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "successRate": 1,
+      "validJsonRate": 1,
+      "meanLatencyMs": 489.75,
+      "listCostUsd": 0.00067294
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "successRate": 0.75,
+      "validJsonRate": 0.75,
+      "meanLatencyMs": 49300.333333333336,
+      "listCostUsd": 0.006534
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:02,200
+Ten minutes. One next page.
+
+2
+00:00:02,200 --> 00:00:04,800
+The shelf stays on this computer.
+
+3
+00:00:04,800 --> 00:00:06,200
+Groq drafts only when you ask.
+
+4
+00:00:06,200 --> 00:00:08,600
+The reply streams in as JSON.
+
+5
+00:00:08,600 --> 00:00:10,400
+ReadSlot checks the schema.
+
+6
+00:00:10,400 --> 00:00:13,840
+Nothing is kept until you approve.

@@ -182,14 +182,22 @@ test("real unpacked extension: first-save permission, switching sites, notes, re
     expect(captured).toContain("A little protected time");
     expect(captured).not.toContain("PRIVATE-FORM-VALUE");
     expect(captured).not.toContain("PRIVATE-TEXTAREA-VALUE");
+    await expect(panel.getByLabel("AI model")).toBeVisible();
+    await panel.getByLabel("AI model").selectOption("gemini");
     await panel
       .getByRole("button", { name: "Draft summary", exact: true })
       .click();
-    await expect(panel.getByRole("alert")).toContainText("Add your Groq key");
+    await expect(panel.getByRole("alert")).toContainText(
+      "Add a Groq or Gemini key",
+    );
     await panel.screenshot({
       path: "test-results/readslot-detail.png",
       fullPage: true,
     });
+    await panel.getByRole("button", { name: "Settings", exact: true }).click();
+    await expect(
+      panel.getByRole("heading", { name: "Optional Gemini Flash inference" }),
+    ).toBeVisible();
     await panel
       .getByRole("button", { name: "ReadSlot home", exact: true })
       .click();

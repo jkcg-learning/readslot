@@ -186,6 +186,7 @@ describe("backup boundary", () => {
       { ...library, version: 2 },
       { ...library, items: [library.items[0], library.items[0]] },
       { ...library, groqKey: "secret" },
+      { ...library, geminiKey: "secret" },
       { ...library, summaries: [draft(crypto.randomUUID())] },
     ])
       expect(() => parseBackup(JSON.stringify(value))).toThrow();

@@ -229,13 +229,15 @@ function ProductScene({
   title,
   caption,
   file,
-  sample = false,
+  fit = "fill",
+  trimSeconds = 1,
 }: {
   label: string;
   title: string;
   caption: string;
   file: string;
-  sample?: boolean;
+  fit?: "fill" | "contain";
+  trimSeconds?: number;
 }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -353,28 +355,12 @@ function ProductScene({
         </div>
         <Video
           src={staticFile(file)}
-          trimBefore={fps}
+          trimBefore={Math.round(trimSeconds * fps)}
           muted
-          style={{ width: 654, height: 841 }}
-          objectFit="fill"
+          style={{ width: 654, height: 841, background: "#f4f1e8" }}
+          objectFit={fit}
         />
       </div>
-      {sample && (
-        <div
-          style={{
-            position: "absolute",
-            right: 112,
-            bottom: 118,
-            color: "#465e3e",
-            background: "#eff3e5ed",
-            padding: "9px 15px",
-            borderRadius: 8,
-            font: "15px Arial",
-          }}
-        >
-          Illustrative draft · review actions are real
-        </div>
-      )}
     </AbsoluteFill>
   );
 }
@@ -475,9 +461,10 @@ export function ReadSlotDemo() {
         <ProductScene
           label="03 / READ, NOTE, REVIEW"
           title={"Keep the insight.\nYou approve it."}
-          caption="Notes first. Optional Groq. Every review decision stays local."
-          file="capture-review.webm"
-          sample
+          caption="Ask Groq or Gemini for a summary of the page. You approve what stays."
+          file="live-stream.webm"
+          fit="contain"
+          trimSeconds={1.2}
         />
         <Audio src={staticFile("narration-4.wav")} />
       </Sequence>

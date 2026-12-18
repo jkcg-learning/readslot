@@ -39,9 +39,9 @@ The source article in `tests/fixtures/article.html` is original synthetic text.
 Recording uses an 840 × 1080 viewport at 200% page zoom, matching the recording
 dimensions so there is no grey padding around the actual UI.
 
-The summary scene uses a manually authored illustrative draft, labeled in the
-video; editing and approval are real UI actions. No key or live Groq response is
-used or claimed. This allows a truthful demo without disclosing credentials.
+The review scene plays `live-stream.webm`, one real Groq reply on a synthetic
+page. The JSON streams in, validation finishes, and approval is a real click.
+The key is not in the recording. The other scenes are earlier extension captures.
 
 ## Assets and rights
 

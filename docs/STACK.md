@@ -19,20 +19,20 @@ Docker, hosted login page, or website. Node/npm are development tools only.
 
 ## Recommended stack
 
-| Concern       | Recommendation                                                                             | Why it fits ReadSlot                                                       |
-| ------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Language      | TypeScript                                                                                 | Typed UI, browser integration, and persisted records                       |
-| Extension     | WXT with React, targeting Manifest V3                                                      | Extension packaging, side panel, and background entrypoints                |
-| Visual layer  | CSS with brand tokens and accessible React components                                      | Readable narrow-panel layouts and a small dependency footprint             |
-| Reading data  | IndexedDB behind a typed local repository                                                  | Queue, source text, notes, topics, summary revisions, and follow-ups       |
-| Settings      | Chrome storage local; do not use storage sync                                              | Local preferences and reminder delivery markers                            |
-| AI credential | Owner-entered key in Chrome storage session, trusted contexts only                         | No bundled secret or persistent on-disk key; re-enter after restart/reload |
-| Optional AI   | Native fetch from the trusted extension UI to Groq                                         | No hosted proxy or separately running local helper                         |
-| AI response   | Proposed `openai/gpt-oss-20b` through Groq, strict JSON schema plus application validation | Structured draft summaries, topics, and action suggestions                 |
-| Reminders     | Chrome alarms and opt-in notifications                                                     | Browser-native scheduling with persisted reminder state                    |
-| Local backup  | Versioned JSON export and validated import                                                 | A user-controlled copy of the library, excluding all secrets               |
-| Demo          | Remotion rendered locally; FFmpeg for media checks                                         | Short animated scenes, real Chrome footage, captions, and MP4              |
-| Verification  | Vitest and Playwright, including a real unpacked-extension journey                         | Queue logic, storage persistence, AI boundaries, and browser behavior      |
+| Concern       | Recommendation                                                                              | Why it fits ReadSlot                                                       |
+| ------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Language      | TypeScript                                                                                  | Typed UI, browser integration, and persisted records                       |
+| Extension     | WXT with React, targeting Manifest V3                                                       | Extension packaging, side panel, and background entrypoints                |
+| Visual layer  | CSS with brand tokens and accessible React components                                       | Readable narrow-panel layouts and a small dependency footprint             |
+| Reading data  | IndexedDB behind a typed local repository                                                   | Queue, source text, notes, topics, summary revisions, and follow-ups       |
+| Settings      | Chrome storage local; do not use storage sync                                               | Local preferences and reminder delivery markers                            |
+| AI credential | Owner-entered key in Chrome storage session, trusted contexts only                          | No bundled secret or persistent on-disk key; re-enter after restart/reload |
+| Optional AI   | Native fetch from the trusted extension UI to Groq and Gemini Flash                         | No hosted proxy or separately running local helper                         |
+| AI response   | Streamed JSON from `openai/gpt-oss-20b` or `gemini-3.8-flash`, schema validation, one retry | Structured draft summaries, topics, and action suggestions                 |
+| Reminders     | Chrome alarms and opt-in notifications                                                      | Browser-native scheduling with persisted reminder state                    |
+| Local backup  | Versioned JSON export and validated import                                                  | A user-controlled copy of the library, excluding all secrets               |
+| Demo          | Remotion rendered locally; FFmpeg for media checks                                          | Short animated scenes, real Chrome footage, captions, and MP4              |
+| Verification  | Vitest and Playwright, including a real unpacked-extension journey                          | Queue logic, storage persistence, AI boundaries, and browser behavior      |
 
 WXT documents extension and side-panel entrypoints in its
 [entrypoint guide](https://wxt.dev/guide/essentials/entrypoints.html). Check

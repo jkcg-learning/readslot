@@ -36,7 +36,7 @@
     "label": "03 / READ, NOTE, REVIEW",
     "capture": "capture-review.webm",
     "sample": true,
-    "narration": "After reading, I keep my notes. Optional Groq drafts a summary for me to approve, edit, or reject."
+    "narration": "I ask Groq or Gemini for a summary of the page. The reply streams in, and nothing stays until I approve."
   },
   {
     "start": 43,

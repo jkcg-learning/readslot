@@ -1,0 +1,21 @@
+{
+  "kind": "live-groq-stream",
+  "narration": "none",
+  "source": "Playwright recording of the unpacked side panel during one explicit Groq request",
+  "model": "openai/gpt-oss-20b",
+  "synthetic": true,
+  "files": {
+    "readslot-live-stream.mp4": {
+      "bytes": 748172,
+      "sha256": "c16336435ddf07a16caf744c5bcf312b5deb2db6ec6385a3248ebfe8fece33b4"
+    },
+    "readslot-live-stream.srt": {
+      "bytes": 383,
+      "sha256": "ec4cdc2a71baa24fd4f2f17a90e1e609d4ef3e8dd257d6e172956b5fd37e37a4"
+    },
+    "readslot-live-poster.png": {
+      "bytes": 320907,
+      "sha256": "04720b8bbee5e26d8dcb8184914ce6a72cf2f0fe68368044c0ba70f2efb5b752"
+    }
+  }
+}

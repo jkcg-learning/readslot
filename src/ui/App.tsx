@@ -27,7 +27,7 @@ import {
   observeActivePage,
   type CaptureTarget,
 } from "../browser/capture";
-import { generateInsights } from "../ai/groq";
+import { generateInsights, type InsightProvider } from "../ai/insights";
 
 type Save = (update: (library: Library) => void) => Promise<void>;
 type IconName =
@@ -610,7 +610,15 @@ function ItemDetail({
   const [source, setSource] = useState<"text" | "notes">(
     item.sourceText ? "text" : "notes",
   );
+  const [provider, setProvider] = useState<InsightProvider>("groq");
+  const [stream, setStream] = useState("");
   const controller = useRef<AbortController | null>(null);
+  useEffect(() => {
+    void browser.storage.local.get("aiProvider").then((value) => {
+      if (value.aiProvider === "gemini" || value.aiProvider === "groq")
+        setProvider(value.aiProvider);
+    });
+  }, []);
   useEffect(() => () => controller.current?.abort(), []);
   const patch = async (update: Partial<ReadingItem>) =>
     save((data) => {
@@ -620,34 +628,65 @@ function ItemDetail({
     });
   async function runAI(task: "summary" | "topics") {
     setBusy(true);
+    setStream("");
     try {
-      const stored = await browser.storage.session.get("groqKey");
-      if (typeof stored.groqKey !== "string" || !stored.groqKey)
+      const stored = await browser.storage.session.get([
+        "groqKey",
+        "geminiKey",
+      ]);
+      const groqKey = typeof stored.groqKey === "string" ? stored.groqKey : "";
+      const geminiKey =
+        typeof stored.geminiKey === "string" ? stored.geminiKey : "";
+      const selected: InsightProvider =
+        provider === "gemini" && geminiKey
+          ? "gemini"
+          : provider === "groq" && groqKey
+            ? "groq"
+            : geminiKey
+              ? "gemini"
+              : groqKey
+                ? "groq"
+                : provider;
+      const key = selected === "gemini" ? geminiKey : groqKey;
+      if (!key)
         throw new Error(
-          "Add your Groq key in Settings for this browser session.",
+          "Add a Groq or Gemini key in Settings for this browser session.",
         );
+      const origin =
+        selected === "gemini"
+          ? "https://generativelanguage.googleapis.com/*"
+          : "https://api.groq.com/*";
       const permitted = await browser.permissions.contains({
-        origins: ["https://api.groq.com/*"],
+        origins: [origin],
       });
-      if (!permitted) throw new Error("Enable Groq access in Settings first.");
+      if (!permitted)
+        throw new Error(
+          selected === "gemini"
+            ? "Enable Gemini access in Settings first."
+            : "Enable Groq access in Settings first.",
+        );
       controller.current = new AbortController();
-      const timer = setTimeout(() => controller.current?.abort(), 45_000);
+      const timer = setTimeout(() => controller.current?.abort(), 180_000);
       let result;
       try {
-        result = await generateInsights(
-          stored.groqKey,
-          source === "text" ? item.sourceText : notes,
+        result = await generateInsights({
+          provider: selected,
+          key,
+          source: source === "text" ? item.sourceText : notes,
           task,
-          controller.current.signal,
-        );
+          signal: controller.current.signal,
+          onToken: setStream,
+        });
       } finally {
         clearTimeout(timer);
       }
+      const streamHoldMs = 700;
+      await new Promise((resolve) => setTimeout(resolve, streamHoldMs));
       if (task === "topics") setSuggestions(result.topics);
       else {
         if (!result.summary.trim())
           throw new Error(
-            "Groq returned an empty summary. No draft was saved.",
+            "The model returned an empty summary. No draft was saved.",
           );
         await save((data) => {
           if (!data.items.some((entry) => entry.id === item.id))
@@ -661,7 +700,7 @@ function ItemDetail({
             sourceKind: source === "notes" ? "notes" : item.sourceKind,
             suggestedTopics: result.topics,
             suggestedActions: result.actions,
-            model: "openai/gpt-oss-20b",
+            model: result.model,
             createdAt: new Date().toISOString(),
             reviewedAt: null,
           });
@@ -670,9 +709,11 @@ function ItemDetail({
       onNotice(
         result.partial
           ? "Draft uses the first 18,000 characters only. Review it against the complete page."
-          : task === "topics"
-            ? "Topic suggestions are ready for your review."
-            : "A draft is ready. Your approval makes it part of your notes.",
+          : result.retried
+            ? "The first reply failed validation. A retry produced this draft for your review."
+            : task === "topics"
+              ? "Topic suggestions are ready for your review."
+              : "A draft is ready. Your approval makes it part of your notes.",
       );
     } catch (failure) {
       onError(
@@ -878,7 +919,24 @@ function ItemDetail({
           <h2>Keep the useful parts</h2>
           <span className="pill">OPTIONAL AI</span>
         </div>
-        <p className="field-help">Groq drafts. You decide what stays.</p>
+        <p className="field-help">
+          Groq or Gemini drafts. You decide what stays.
+        </p>
+        <label className="source-select">
+          Model for this request
+          <select
+            aria-label="AI model"
+            value={provider}
+            onChange={(event) => {
+              const next = event.target.value as InsightProvider;
+              setProvider(next);
+              void browser.storage.local.set({ aiProvider: next });
+            }}
+          >
+            <option value="groq">Groq · openai/gpt-oss-20b</option>
+            <option value="gemini">Gemini Flash · gemini-3.8-flash</option>
+          </select>
+        </label>
         <label className="source-select">
           Source for this request
           <select
@@ -895,8 +953,9 @@ function ItemDetail({
           </select>
         </label>
         <p className="field-help">
-          Only this source goes to Groq when you choose an AI action. Requests
-          use up to 18,000 characters.
+          Only this source goes to the selected model when you choose an AI
+          action. Requests use up to 18,000 characters. The reply streams here,
+          then ReadSlot validates the JSON before saving a draft.
         </p>
         <div className="action-row">
           <button
@@ -914,6 +973,11 @@ function ItemDetail({
             Suggest topics
           </button>
         </div>
+        {busy && (
+          <pre className="stream-preview" aria-live="polite">
+            {stream || "Waiting for the first tokens…"}
+          </pre>
+        )}
         {item.status !== "read" && (
           <p className="field-help">
             Mark the page as read to draft a summary.
@@ -1276,16 +1340,19 @@ function Settings({
   onNotice: (text: string) => void;
 }) {
   const [key, setKey] = useState("");
+  const [geminiKey, setGeminiKey] = useState("");
   const [configured, setConfigured] = useState(false);
+  const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [notification, setNotification] = useState("");
   const [backup, setBackup] = useState<Library | null>(null);
   const [lastExport, setLastExport] = useState("");
   useEffect(() => {
-    void browser.storage.session
-      .get("groqKey")
-      .then((value) =>
-        setConfigured(typeof value.groqKey === "string" && !!value.groqKey),
+    void browser.storage.session.get(["groqKey", "geminiKey"]).then((value) => {
+      setConfigured(typeof value.groqKey === "string" && !!value.groqKey);
+      setGeminiConfigured(
+        typeof value.geminiKey === "string" && !!value.geminiKey,
       );
+    });
     void browser.notifications.getPermissionLevel().then(setNotification);
     void browser.storage.local
       .get("lastExportAt")
@@ -1314,6 +1381,30 @@ function Settings({
       setKey("");
       onNotice(
         "Groq is ready for requests you choose. The key lasts for this browser session.",
+      );
+    } catch (failure) {
+      onError(failure);
+    }
+  }
+  async function configureGemini(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      if (!geminiKey.trim()) throw new Error("Enter your own Gemini API key.");
+      const granted = await browser.permissions.request({
+        origins: ["https://generativelanguage.googleapis.com/*"],
+      });
+      if (!granted)
+        throw new Error(
+          "Gemini access was not enabled. Local reading features still work.",
+        );
+      await browser.storage.session.setAccessLevel({
+        accessLevel: "TRUSTED_CONTEXTS",
+      });
+      await browser.storage.session.set({ geminiKey: geminiKey.trim() });
+      setGeminiConfigured(true);
+      setGeminiKey("");
+      onNotice(
+        "Gemini Flash is ready for requests you choose. The key lasts for this browser session.",
       );
     } catch (failure) {
       onError(failure);
@@ -1398,6 +1489,57 @@ function Settings({
             }
           >
             Remove session key
+          </button>
+        )}
+      </section>
+      <section className="settings-card">
+        <h2>Optional Gemini Flash inference</h2>
+        <span className={`pill ${geminiConfigured ? "green" : ""}`}>
+          {geminiConfigured ? "Key active this session" : "Not configured"}
+        </span>
+        <p>
+          Gemini Flash is the second free model for streamed JSON drafts. The
+          chosen source text is sent only when you request AI.
+        </p>
+        <form
+          className="form-stack"
+          onSubmit={(event) => void configureGemini(event)}
+        >
+          <label>
+            Your Gemini API key
+            <input
+              type="password"
+              autoComplete="off"
+              value={geminiKey}
+              onChange={(event) => setGeminiKey(event.target.value)}
+              placeholder="Paste your own API key"
+              spellCheck={false}
+              required
+            />
+          </label>
+          <p className="field-help">
+            Use a Free-tier Google AI Studio key. It stays in this Chrome
+            session, is excluded from backups, and is cleared on restart or
+            reload.
+          </p>
+          <button type="submit" className="primary">
+            Enable Gemini for this session
+          </button>
+        </form>
+        {geminiConfigured && (
+          <button
+            className="text-button danger"
+            onClick={() =>
+              void browser.storage.session
+                .remove("geminiKey")
+                .then(() => {
+                  setGeminiConfigured(false);
+                  onNotice("Gemini key removed.");
+                })
+                .catch(onError)
+            }
+          >
+            Remove Gemini session key
           </button>
         )}
       </section>

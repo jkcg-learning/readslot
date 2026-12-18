@@ -1,0 +1,16 @@
+---
+description: Keep ReadSlot AI drafts validated, optional, and distinct from live eval results
+globs: src/ai/**,src/ui/**,tests/eval/**,docs/EVAL.md
+alwaysApply: false
+---
+
+# AI draft and eval gates
+
+- Call Groq or Gemini only after an explicit UI action or `npm run eval:baseline`.
+- Stream the reply, validate the completed JSON against the insights schema, and
+  retry once with the validation error. A second failure changes no approved data.
+- Never approve a summary or create a follow-up from model output.
+- Never bundle, log, export, or commit a provider key. Load eval keys only from
+  the process environment or gitignored `.env.local`.
+- Write live success, valid-JSON rate, latency, and cost to `docs/EVAL.md`.
+  Mocked unit tests are not live results.

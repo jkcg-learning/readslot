@@ -49,16 +49,16 @@
     "confidence": null
   },
   {
-    "text": "After reading, I keep my notes.",
+    "text": "I ask Groq or Gemini for a summary of the page.",
     "startMs": 31000,
-    "endMs": 33586.666666666664,
+    "endMs": 34813.333333333336,
     "timestampMs": null,
     "confidence": null
   },
   {
-    "text": "Optional Groq drafts a summary for me to approve, edit, or reject.",
-    "startMs": 33586.666666666664,
-    "endMs": 38760,
+    "text": "The reply streams in, and nothing stays until I approve.",
+    "startMs": 34813.333333333336,
+    "endMs": 38280,
     "timestampMs": null,
     "confidence": null
   },

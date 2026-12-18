@@ -27,12 +27,12 @@ When I have ten minutes, I get one clear suggestion.
 Longer urgent reads stay visible.
 
 8
-00:00:31,000 --> 00:00:33,587
-After reading, I keep my notes.
+00:00:31,000 --> 00:00:34,813
+I ask Groq or Gemini for a summary of the page.
 
 9
-00:00:33,587 --> 00:00:38,760
-Optional Groq drafts a summary for me to approve, edit, or reject.
+00:00:34,813 --> 00:00:38,280
+The reply streams in, and nothing stays until I approve.
 
 10
 00:00:43,000 --> 00:00:48,101
