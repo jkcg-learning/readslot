@@ -52,10 +52,26 @@ Chrome holds them only for the current session. Re-enter after browser restart
 or extension reload. Only requested source text is sent to the selected model.
 Each reply must match the insights JSON schema; one validation retry is allowed.
 No hosted account, database, sync, or local helper process is required. Backups
-exclude both keys. The two-model baseline table lives in [docs/EVAL.md](docs/EVAL.md).
+exclude both keys. Task-level notes stay in [docs/EVAL.md](docs/EVAL.md).
 Local setup notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Delivery and
 release records are in [docs/DELIVERY.md](docs/DELIVERY.md) and
 [docs/RELEASE.md](docs/RELEASE.md).
+
+## Two-model baseline
+
+Live run on 18 December 2026 against four synthetic reading tasks. Success means
+schema-valid JSON after at most one validation retry, plus a non-empty summary
+or at least one topic. Cost uses public list prices from that date. Free-tier
+billed cost is $0.00.
+
+| Model              | Success | Valid JSON | Mean latency | Cost                                |
+| ------------------ | ------- | ---------- | ------------ | ----------------------------------- |
+| openai/gpt-oss-20b | 100%    | 100%       | 490 ms       | $0.000673 list / $0.00 if Free tier |
+| gemini-3.8-flash   | 75%     | 75%        | 49300 ms     | $0.006534 list / $0.00 if Free tier |
+
+Groq completed every task with valid JSON. Gemini Flash returned valid JSON on
+three tasks. Its `queue-topics` run stayed unsuccessful after HTTP 503, a
+timeout, and HTTP 429. Neither model needed a schema retry on a completed reply.
 
 Reminders need Chrome running and OS notifications enabled. Sleep can delay them;
 the due list stays available. Export your library before removing the extension
