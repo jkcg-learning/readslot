@@ -5,11 +5,7 @@ node_modules
 .local
 artifacts/readslot-*-chrome
 package-lock.json
-marketing/video/package-lock.json
-marketing/video/.agents
-marketing/video/.claude
-marketing/video/out
-marketing/video/public
+marketing/
 test-results
 playwright-report
 .cursor

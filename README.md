@@ -1,5 +1,7 @@
 # ReadSlot
 
+<img src="docs/images/cover.png" width="900" alt="ReadSlot cover with the Now side panel and the line Make time for what matters">
+
 **Make time for what matters.** A local Chrome side panel for choosing your next
 read, keeping reviewed notes, and following through.
 
@@ -43,8 +45,13 @@ preserves its extension identity and local library. Settings shows the version.
 <p>
   <img src="docs/images/now.png" width="220" alt="Now view with one next read for ten minutes">
   <img src="docs/images/library.png" width="220" alt="Library shelf with one queued page">
+  <img src="docs/images/model.png" width="220" alt="Finished page with notes and the Groq model selector">
   <img src="docs/images/streaming.png" width="220" alt="Live Groq JSON streaming into the side panel">
+</p>
+<p>
+  <img src="docs/images/review.png" width="220" alt="Summary draft waiting for approval">
   <img src="docs/images/approved.png" width="220" alt="Approved summary after the owner accepts the draft">
+  <img src="docs/images/settings.png" width="220" alt="Settings with optional Groq and Gemini keys held for the session">
 </p>
 
 Groq and Gemini Flash are optional. Enter your own Free-plan keys in Settings;
@@ -115,12 +122,12 @@ domain rules live under `src/domain`; browser, storage, and AI adapters point
 inward; React binds them in `src/ui`. See [architecture](docs/ARCHITECTURE.md),
 [product scope](docs/PRODUCT.md), and [initial decision](docs/adr/0001-initial-architecture-and-stack.md).
 
-The separate [video package](marketing/video/README.md) is a 60-second Remotion
-film with local Phonon narration in the owner's voice. After reading, the film
-says you can ask Groq or Gemini for a summary of the page. The review scene is
-the live Groq recording: JSON streams in, ReadSlot checks it, and the summary
-stays only after approval. The other scenes are real extension captures on
-synthetic pages.
+The 60-second demo is a Remotion film with local Phonon narration in the owner's
+voice. After reading, the film says you can ask Groq or Gemini for a summary of
+the page. The review scene is the live Groq recording: JSON streams in, ReadSlot
+checks it, and the summary stays only after approval. The other scenes are real
+extension captures on synthetic pages. The Remotion source stays in the local
+`marketing/` folder and is not part of the repository.
 
 A shorter silent recording of that same Groq request is also here:
 [readslot-live-stream.mp4](artifacts/readslot-live-stream.mp4), with
