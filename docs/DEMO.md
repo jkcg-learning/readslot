@@ -1,9 +1,12 @@
 # ReadSlot — 60-second YouTube demo brief
 
 Status: Finished 60-second export, SRT captions, poster, and source are available.
-Actual product footage and owner-clone local narration were checked through
-sampled frames, metadata, loudness measurement, and local speech transcription.
-See HANDOFF.md for evidence and the remaining subjective listening check.
+Narration was rendered locally with ptts 0.8.5 and public Phonon 31m English
+from the owner's voice embedding. The review scene uses the live Groq recording.
+Sampled frames, metadata, and loudness normalization were checked on this export.
+A machine transcript of the new mix was not run; listening before upload is still
+useful. A separate 14-second silent recording of the same Groq request remains at
+`artifacts/readslot-live-stream.mp4`.
 
 ## Deliverable
 
@@ -33,7 +36,7 @@ omitted to prioritize speech clarity and avoid extra assets.
 | 6–11 s  | Remotion brand reveal and clearly labeled illustrative panel preview                                          | ReadSlot · Make time for what matters. | ReadSlot helps me choose what to read next.                                                                            |
 | 11–21 s | Real Chrome capture: open panel on demo article, save, confirm topic and deadline                             | Save. Give it a topic and a deadline.  | I save a page, confirm its topic, and set a deadline. The reading estimate stays editable.                             |
 | 21–31 s | Real capture: enter 10 minutes; show a fitting Read next card and longer urgent item                          | Ten minutes? Here is the next read.    | When I have ten minutes, I get one clear suggestion, with a reason. Longer urgent reads stay visible.                  |
-| 31–43 s | Real capture: show notes after reading, mark read, generate summary, edit then approve                        | Read → note → review → approve         | After reading, I keep my notes. Groq drafts a summary that I can approve, edit, or reject. Every review is saved.      |
+| 31–43 s | Live Groq capture: page summary request, streamed JSON, schema check, then approve                            | Keep the insight. You approve it.      | I ask Groq or Gemini for a summary of the page. The reply streams in, and nothing stays until I approve.             |
 | 43–54 s | Real Chrome capture: schedule a re-read, show attached action items and the due list beside the original page | Keep the next step visible.            | I schedule a re-read, add an action item, or set a progress check. ReadSlot keeps each next step attached to the page. |
 | 54–60 s | Remotion closing scene with book/time-slot brand symbol                                                       | ReadSlot · Make time for what matters. | One useful read at a time. ReadSlot. Make time for what matters.                                                       |
 

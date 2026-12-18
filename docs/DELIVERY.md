@@ -1,4 +1,31 @@
-# Local ReadSlot MVP delivery
+# ReadSlot delivery
+
+host: github
+tracker: github-projects
+organization: jkcg-learning
+project: readslot
+board_url: https://github.com/users/jkcg-learning/projects/7
+consent: yes
+connection: connected
+
+The owner confirmed on 18 December 2026 that the agent may file issues, set
+Todo / In Progress / Done on the ReadSlot Delivery board, and put `Refs #N` and
+`Fixes #N` on pull requests. This file stores no token. `gh auth status`
+succeeded for `jkcg-learning`.
+
+Work starts after owner acceptance. Move a card to Done only after default-branch
+CI is green. Production releases and legal review stay human-owned issues.
+
+## Issue #5 — Stream validated JSON insights from two free models
+
+Decision: **Do now**. Owner accepted Groq `openai/gpt-oss-20b` plus Gemini Flash
+`gemini-3.8-flash`, streaming, schema validation with one retry, a two-model
+baseline table, and a short demo video. The owner will upload YouTube and share
+the link.
+
+Deferred: accounts, sync, Ollama, paid models.
+
+## Local ReadSlot MVP delivery
 
 Decision: **Do now**. Owner accepted the local desktop scope, Fast Mode, and
 incremental commits/pushes. Repository: private `jkcg-learning/readslot`.

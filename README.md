@@ -34,15 +34,28 @@ preserves its extension identity and local library. Settings shows the version.
 - **Library:** search by title, URL, or topic; filter queued, finished, and archived.
 - **Page detail:** edit estimates, deadlines, topics, and reminders; write notes;
   explicitly mark the page read; add a re-read, action, or progress check.
-- **Review:** request a Groq draft after reading, edit/approve/reject it, and keep
-  the generated original plus the final decision. Suggestions schedule nothing
-  until you explicitly add the follow-up.
-- **Settings:** export/merge JSON backups and optionally configure Groq.
+- **Review:** after reading, ask Groq or Gemini for a summary of the page, watch
+  the JSON stream in, then edit, approve, or reject it. Keep the generated
+  original plus the final decision. Suggestions schedule nothing until you
+  explicitly add the follow-up.
+- **Settings:** export/merge JSON backups and optionally configure Groq or Gemini.
 
-Groq is optional. Enter your own Free-plan key in Settings; Chrome holds it only
-for the current session. Re-enter after browser restart or extension reload.
-Only requested source text is sent to Groq. No hosted account, database, sync,
-or local helper process is required. Backups exclude the key.
+<p>
+  <img src="docs/images/now.png" width="220" alt="Now view with one next read for ten minutes">
+  <img src="docs/images/library.png" width="220" alt="Library shelf with one queued page">
+  <img src="docs/images/streaming.png" width="220" alt="Live Groq JSON streaming into the side panel">
+  <img src="docs/images/approved.png" width="220" alt="Approved summary after the owner accepts the draft">
+</p>
+
+Groq and Gemini Flash are optional. Enter your own Free-plan keys in Settings;
+Chrome holds them only for the current session. Re-enter after browser restart
+or extension reload. Only requested source text is sent to the selected model.
+Each reply must match the insights JSON schema; one validation retry is allowed.
+No hosted account, database, sync, or local helper process is required. Backups
+exclude both keys. The two-model baseline table lives in [docs/EVAL.md](docs/EVAL.md).
+Local setup notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Delivery and
+release records are in [docs/DELIVERY.md](docs/DELIVERY.md) and
+[docs/RELEASE.md](docs/RELEASE.md).
 
 Reminders need Chrome running and OS notifications enabled. Sleep can delay them;
 the due list stays available. Export your library before removing the extension
@@ -58,10 +71,13 @@ or deleting its profile data. The local store is not an encrypted vault.
 | `npm run lint`                                                                  | ESLint, exported API documentation, and formatting checks |
 | `npm run typecheck`                                                             | Generate WXT types and run strict TypeScript              |
 | `npm test`                                                                      | Deterministic domain, storage, and AI-boundary tests      |
+| `npm run eval:baseline`                                                         | Live Groq + Gemini Flash baseline; writes `docs/EVAL.md`  |
 | `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium` | Install the project-local browser                         |
 | `npm run test:e2e`                                                              | Run an isolated unpacked-extension journey                |
 | `npm run check`                                                                 | Run the complete application quality gate                 |
 | `npm run demo:capture`                                                          | Record synthetic demo flows in a separate profile         |
+| `npm run demo:live`                                                             | Record one live Groq stream into README stills            |
+| `npm run demo:package-live`                                                     | Turn that recording into the landscape MP4                |
 | `npm run video:setup`                                                           | Install pinned video dependencies                         |
 | `npm run video:render`                                                          | Export the 60-second `ReadSlotDemo` MP4                   |
 
@@ -72,7 +88,9 @@ site through the real optional-permission API. It checks capture across two
 sites, form-value exclusion, local edits, reading completion, follow-ups, no-key
 AI failure, and offline restart. Native consent dialog interaction is not
 automated. Unit tests cover denied access, navigation races, review history,
-and provider boundaries. Live Groq access requires the owner's key.
+and provider boundaries. Live Groq or Gemini access requires the owner's keys.
+`npm run eval:baseline` needs `GROQ_API_KEY` and `GEMINI_API_KEY` in that process
+only.
 
 ## Architecture and demo
 
@@ -81,10 +99,19 @@ domain rules live under `src/domain`; browser, storage, and AI adapters point
 inward; React binds them in `src/ui`. See [architecture](docs/ARCHITECTURE.md),
 [product scope](docs/PRODUCT.md), and [initial decision](docs/adr/0001-initial-architecture-and-stack.md).
 
-The separate [video package](marketing/video/README.md) combines actual extension
-footage with Remotion scenes, the owner's locally generated clone narration,
-and captions. Its illustrative summary draft is labeled; the review actions are
-real. No live Groq result is claimed without an actual provider run.
+The separate [video package](marketing/video/README.md) is a 60-second Remotion
+film with local Phonon narration in the owner's voice. After reading, the film
+says you can ask Groq or Gemini for a summary of the page. The review scene is
+the live Groq recording: JSON streams in, ReadSlot checks it, and the summary
+stays only after approval. The other scenes are real extension captures on
+synthetic pages.
+
+A shorter silent recording of that same Groq request is also here:
+[readslot-live-stream.mp4](artifacts/readslot-live-stream.mp4), with
+[captions](artifacts/readslot-live-stream.srt). The JSON on screen came from
+`openai/gpt-oss-20b` during that recording. There is no narration on this cut.
+Gemini Flash is not in the recording. Upload copy is in
+[artifacts/YOUTUBE.md](artifacts/YOUTUBE.md). No upload has been performed.
 
 Ready-to-use files are in [artifacts](artifacts/): the MP4, SRT captions, poster,
 and extension ZIP. Run `npm run video:package` after rendering to normalize speech

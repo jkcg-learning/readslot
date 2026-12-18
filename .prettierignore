@@ -12,4 +12,6 @@ marketing/video/out
 marketing/video/public
 test-results
 playwright-report
+.cursor
 coverage
+*.srt

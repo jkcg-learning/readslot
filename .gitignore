@@ -5,6 +5,7 @@ artifacts/readslot-*-chrome/
 .cache/
 .local/
 .codegraph/
+/.genesis/
 .env*
 !.env.example
 coverage/
@@ -13,6 +14,7 @@ playwright-report/
 marketing/video/out/
 marketing/video/public/capture*.mp4
 marketing/video/public/capture*.webm
+marketing/video/public/live-stream.webm
 marketing/video/public/narration.*
 marketing/video/public/narration-*.wav
 marketing/video/public/capture*.png

@@ -15,25 +15,25 @@ time available, rather than growing a bookmark collection.
 
 ## Confirmed decisions
 
-| Area              | Owner's decision                                                                                      |
-| ----------------- | ----------------------------------------------------------------------------------------------------- |
-| Audience          | One owner; personal use initially                                                                     |
-| First browser     | Chrome                                                                                                |
-| Devices           | Desktop Chrome, one local browser profile for now; phone/tablet deferred                              |
-| Scheduling        | Due dates and a clear next-up recommendation (model C)                                                |
-| Capture           | Explicitly save the current page with title, URL, and favicon                                         |
-| Organization      | Manual topics and AI suggestions the owner confirms                                                   |
-| Reading knowledge | Local notes and review history; optional Groq summaries on explicit request; approve, edit, or reject |
-| Follow-ups        | Re-read reminders, action items, and later progress checks                                            |
-| Identity          | Sign-in deferred with account sync                                                                    |
-| Data              | Keep the reading list, captured text, notes, summaries, and review history on this computer           |
-| External AI       | Groq is allowed only when the owner explicitly requests AI; the selected source text is sent to Groq  |
-| Cost              | Aim for free tiers; obtain approval before any paid service                                           |
-| Distribution      | Personal initially; source stays private                                                              |
-| Brand             | ReadSlot; visual identity delegated to us                                                             |
-| Demo              | 60-second hybrid of Remotion and actual product recording                                             |
-| Narration         | Owner's existing Gradium voice clone; owner will provide it later                                     |
-| Workflow          | Genesis Studio Mode with product and architecture checkpoints                                         |
+| Area              | Owner's decision                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Audience          | One owner; personal use initially                                                                                     |
+| First browser     | Chrome                                                                                                                |
+| Devices           | Desktop Chrome, one local browser profile for now; phone/tablet deferred                                              |
+| Scheduling        | Due dates and a clear next-up recommendation (model C)                                                                |
+| Capture           | Explicitly save the current page with title, URL, and favicon                                                         |
+| Organization      | Manual topics and AI suggestions the owner confirms                                                                   |
+| Reading knowledge | Local notes and review history; optional Groq or Gemini Flash summaries on explicit request; approve, edit, or reject |
+| Follow-ups        | Re-read reminders, action items, and later progress checks                                                            |
+| Identity          | Sign-in deferred with account sync                                                                                    |
+| Data              | Keep the reading list, captured text, notes, summaries, and review history on this computer                           |
+| External AI       | Groq is allowed only when the owner explicitly requests AI; the selected source text is sent to Groq                  |
+| Cost              | Aim for free tiers; obtain approval before any paid service                                                           |
+| Distribution      | Personal initially; source stays private                                                                              |
+| Brand             | ReadSlot; visual identity delegated to us                                                                             |
+| Demo              | 60-second hybrid of Remotion and actual product recording                                                             |
+| Narration         | Owner's existing Gradium voice clone; owner will provide it later                                                     |
+| Workflow          | Genesis Studio Mode with product and architecture checkpoints                                                         |
 
 ## Product decisions, including the local-only scope update
 
