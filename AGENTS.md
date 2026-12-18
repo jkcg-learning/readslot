@@ -55,8 +55,8 @@ npm run video:setup
 npm --prefix marketing/video run check
 ```
 
-CI runs lint, typecheck, test, build, and e2e for the extension, then the video
-package `check` and `artifacts/SHA256SUMS`.
+CI runs lint, typecheck, test, build, and e2e for the extension, then
+`artifacts/SHA256SUMS`. The local `marketing/` folder is gitignored.
 
 ## Engineering and security invariants
 
