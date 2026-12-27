@@ -12,21 +12,18 @@ The reading list, notes, summaries, and review history stay in my Chrome
 profile. Groq is optional and receives source text only when I request AI.
 This is a personal desktop Chrome prototype, not a public store release.
 
-This demo combines real extension recordings and Remotion animation. After I
-read a page, I can ask Groq or Gemini for a summary. The review scene is one
-live Groq reply: the JSON streams in, ReadSlot checks it, and the summary stays
-only after I approve it. Narration was generated locally with Gradium Phonon
-and my own voice clone.
+This demo first recaps save, next read, and approved summaries. Then it shows
+one live Groq reading-agent run on a synthetic shelf: the question, each tool
+call, each tool result, and the final answer. Narration was generated locally
+with Gradium Phonon and my own voice clone.
 
 Chapters:
 
-- 0:00 Saved for later, still unread
-- 0:06 Meet ReadSlot
-- 0:11 Save with intent
-- 0:21 Choose what fits
-- 0:31 Read, note, and review
-- 0:43 Close the loop
-- 0:54 Make time for what matters
+- 0:00 What ReadSlot already does
+- 0:10 Ask the shelf
+- 0:18 Live Groq agent run
+- 0:30 The chain stays visible
+- 0:52 Make time for what matters
 
 Files: readslot-demo.mp4, readslot-demo.srt, readslot-poster.png.
 

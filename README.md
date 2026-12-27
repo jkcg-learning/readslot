@@ -56,6 +56,11 @@ preserves its extension identity and local library. Settings shows the version.
   <img src="docs/images/approved.png" width="220" alt="Approved summary after the owner accepts the draft">
   <img src="docs/images/settings.png" width="220" alt="Settings with optional Groq and Gemini keys held for the session">
 </p>
+<p>
+  <img src="docs/images/agent.png" width="220" alt="Now view with Ask the shelf and a Groq model selector">
+  <img src="docs/images/agent-step.png" width="220" alt="Reading agent showing the first tool call and minute total">
+  <img src="docs/images/agent-answer.png" width="220" alt="Reading agent chain with tool results and the final answer">
+</p>
 
 Groq and Gemini Flash are optional. Enter your own Free-plan keys in Settings;
 Chrome holds them only for the current session. Re-enter after browser restart
@@ -103,6 +108,7 @@ or deleting its profile data. The local store is not an encrypted vault.
 | `npm run check`                                                                 | Run the complete application quality gate                 |
 | `npm run demo:capture`                                                          | Record synthetic demo flows in a separate profile         |
 | `npm run demo:live`                                                             | Record one live Groq stream into README stills            |
+| `npm run demo:agent`                                                            | Record one live Groq reading-agent run                    |
 | `npm run demo:package-live`                                                     | Turn that recording into the landscape MP4                |
 | `npm run video:setup`                                                           | Install pinned video dependencies                         |
 | `npm run video:render`                                                          | Export the 60-second `ReadSlotDemo` MP4                   |
@@ -126,11 +132,10 @@ inward; React binds them in `src/ui`. See [architecture](docs/ARCHITECTURE.md),
 [product scope](docs/PRODUCT.md), and [initial decision](docs/adr/0001-initial-architecture-and-stack.md).
 
 The 60-second demo is a Remotion film with local Phonon narration in the owner's
-voice. After reading, the film says you can ask Groq or Gemini for a summary of
-the page. The review scene is the live Groq recording: JSON streams in, ReadSlot
-checks it, and the summary stays only after approval. The other scenes are real
-extension captures on synthetic pages. The Remotion source stays in the local
-`marketing/` folder and is not part of the repository.
+voice. It first recaps save, next read, and approved summaries, then shows one
+live Groq reading-agent run: the question, each tool call, each tool result, and
+the final answer. The Remotion source stays in the local `marketing/` folder and
+is not part of the repository.
 
 A shorter silent recording of that same Groq request is also here:
 [readslot-live-stream.mp4](artifacts/readslot-live-stream.mp4), with
