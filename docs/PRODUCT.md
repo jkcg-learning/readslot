@@ -81,6 +81,8 @@ the article. Duplicate saves reveal the existing item and keep its notes.
 ### Decide and read
 
 1. Open Now to see a single recommendation, its deadline, estimate, and reason.
+   Optionally ask the reading agent about the local shelf. It must use the
+   saved-page tools, show each tool result, and leave the library unchanged.
 2. Overdue and soonest-due unread items normally come first. Use save order to
    break ties; undated Inbox items follow dated items.
 3. If minutes available now is supplied, recommend the earliest-due item that

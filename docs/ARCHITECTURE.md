@@ -27,8 +27,9 @@ flowchart LR
 ## Modules and dependency direction
 
 - `src/domain/` defines persisted records, validation, queue selection, review
-  decisions, backup merge rules, and reminder candidates. It has no Chrome or UI
-  dependency and receives time explicitly where results depend on it.
+  decisions, backup merge rules, reminder candidates, and the three local
+  reading tools. It has no Chrome or UI dependency and receives time explicitly
+  where results depend on it.
 - `src/storage/` implements local transactions and validated backup operations.
   Reads/writes go through the domain schemas. Use atomic read-modify-write
   operations to avoid overwriting changes from another open extension page.
@@ -39,6 +40,9 @@ flowchart LR
   extension UI. Source kind and partial-input status are explicit. Validate
   every completed reply against the insights schema, retry once with the
   validation error, and never let generation approve a summary or schedule tasks.
+  The reading agent calls the same providers in a loop of at most 6 turns. Each
+  later query includes the earlier question, model reply, tool name, and tool
+  result. Tools run locally against the shelf and cannot change saved pages.
 - `src/ui/` binds the above modules to narrow-panel Now, Library, item detail,
   and Settings views. Keep unsaved input visible after failed persistence.
 - `entrypoints/` contains the side panel and background worker. The worker

@@ -201,6 +201,12 @@ test("real unpacked extension: first-save permission, switching sites, notes, re
     await panel
       .getByRole("button", { name: "ReadSlot home", exact: true })
       .click();
+    await panel
+      .getByRole("button", { name: "Ask the reading agent", exact: true })
+      .click();
+    await expect(panel.getByRole("alert")).toContainText(
+      "Add a Groq or Gemini key",
+    );
     await source.goto(`http://second.test:${address.port}/article`);
     await source.bringToFront();
     await expect(

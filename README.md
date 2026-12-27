@@ -33,6 +33,9 @@ preserves its extension identity and local library. Settings shows the version.
 ## Everyday flow
 
 - **Now:** choose 5, 10, 20, or 30 minutes and see one explained next read.
+  Ask the reading agent about the local shelf. It calls `list_saved_pages`,
+  `choose_next_read`, or `sum_reading_minutes`, shows each tool result, and
+  does not change saved pages.
 - **Library:** search by title, URL, or topic; filter queued, finished, and archived.
 - **Page detail:** edit estimates, deadlines, topics, and reminders; write notes;
   explicitly mark the page read; add a re-read, action, or progress check.

@@ -16,6 +16,13 @@ succeeded for `jkcg-learning`.
 Work starts after owner acceptance. Move a card to Done only after default-branch
 CI is green. Production releases and legal review stay human-owned issues.
 
+## Issue #9 — Add a local reading agent with three tools
+
+Decision: **Do now**. The owner asked to advance the third assignment on the
+existing ReadSlot extension. The agent calls Groq or Gemini in a loop, shows
+each tool call and result, and uses `list_saved_pages`, `choose_next_read`, and
+`sum_reading_minutes`. Telegram, email, and stock monitoring stay deferred.
+
 ## Issue #5 — Stream validated JSON insights from two free models
 
 Decision: **Do now**. Owner accepted Groq `openai/gpt-oss-20b` plus Gemini Flash

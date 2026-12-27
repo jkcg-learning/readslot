@@ -28,6 +28,7 @@ import {
   type CaptureTarget,
 } from "../browser/capture";
 import { generateInsights, type InsightProvider } from "../ai/insights";
+import { runReadingAgent, type AgentTraceStep } from "../ai/agent";
 
 type Save = (update: (library: Library) => void) => Promise<void>;
 type IconName =
@@ -444,6 +445,10 @@ export function App() {
               <span>finished</span>
             </div>
           </div>
+          <ReadingAgent
+            library={library}
+            onError={(failure) => setError(message(failure))}
+          />
           <FollowupList
             library={library}
             save={save}
@@ -1233,6 +1238,138 @@ function SummaryCard({
         </details>
       )}
     </article>
+  );
+}
+
+function ReadingAgent({
+  library,
+  onError,
+}: {
+  library: Library;
+  onError: (failure: unknown) => void;
+}) {
+  const [question, setQuestion] = useState(
+    "How many queued minutes are on my shelf, and what should I read next if I have 10 minutes?",
+  );
+  const [provider, setProvider] = useState<InsightProvider>("groq");
+  const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState<AgentTraceStep[]>([]);
+  const [answer, setAnswer] = useState("");
+  useEffect(() => {
+    void browser.storage.local.get("aiProvider").then((value) => {
+      if (value.aiProvider === "gemini" || value.aiProvider === "groq")
+        setProvider(value.aiProvider);
+    });
+  }, []);
+  async function ask() {
+    setBusy(true);
+    setSteps([]);
+    setAnswer("");
+    try {
+      const stored = await browser.storage.session.get([
+        "groqKey",
+        "geminiKey",
+      ]);
+      const groqKey = typeof stored.groqKey === "string" ? stored.groqKey : "";
+      const geminiKey =
+        typeof stored.geminiKey === "string" ? stored.geminiKey : "";
+      const selected: InsightProvider =
+        provider === "gemini" && geminiKey
+          ? "gemini"
+          : provider === "groq" && groqKey
+            ? "groq"
+            : geminiKey
+              ? "gemini"
+              : groqKey
+                ? "groq"
+                : provider;
+      const key = selected === "gemini" ? geminiKey : groqKey;
+      if (!key)
+        throw new Error(
+          "Add a Groq or Gemini key in Settings for this browser session.",
+        );
+      const origin =
+        selected === "gemini"
+          ? "https://generativelanguage.googleapis.com/*"
+          : "https://api.groq.com/*";
+      if (!(await browser.permissions.contains({ origins: [origin] })))
+        throw new Error(
+          selected === "gemini"
+            ? "Enable Gemini access in Settings first."
+            : "Enable Groq access in Settings first.",
+        );
+      const result = await runReadingAgent({
+        provider: selected,
+        key,
+        question,
+        library,
+        onStep: setSteps,
+      });
+      setAnswer(result.answer);
+    } catch (failure) {
+      onError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="agent-panel" aria-label="Reading agent">
+      <div className="section-heading">
+        <h2>Ask the shelf</h2>
+        <span className="pill">OPTIONAL AI</span>
+      </div>
+      <p className="field-help">
+        The agent looks up this local shelf with tools. It does not change saved
+        pages.
+      </p>
+      <label className="source-select">
+        Model for this question
+        <select
+          aria-label="Agent model"
+          value={provider}
+          onChange={(event) =>
+            setProvider(event.target.value as InsightProvider)
+          }
+        >
+          <option value="groq">Groq · openai/gpt-oss-20b</option>
+          <option value="gemini">Gemini Flash · gemini-3.8-flash</option>
+        </select>
+      </label>
+      <textarea
+        aria-label="Agent question"
+        rows={3}
+        maxLength={500}
+        value={question}
+        onChange={(event) => setQuestion(event.target.value)}
+      />
+      <button className="primary" disabled={busy} onClick={() => void ask()}>
+        {busy ? "Working…" : "Ask the reading agent"}
+      </button>
+      {steps.length > 0 && (
+        <ol className="agent-chain">
+          {steps.map((step) => (
+            <li className="agent-step" key={step.query}>
+              <strong>Query {step.query}</strong>
+              <span>{step.thought}</span>
+              {step.tool && (
+                <>
+                  <pre>
+                    Tool {step.tool} {step.argumentsJson}
+                  </pre>
+                  <pre>{step.result}</pre>
+                </>
+              )}
+              {step.answer && <p>{step.answer}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {answer && (
+        <p className="callout" role="status">
+          {answer}
+        </p>
+      )}
+    </section>
   );
 }
 
