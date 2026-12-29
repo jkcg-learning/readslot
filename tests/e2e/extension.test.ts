@@ -183,7 +183,9 @@ test("real unpacked extension: first-save permission, switching sites, notes, re
     expect(captured).not.toContain("PRIVATE-FORM-VALUE");
     expect(captured).not.toContain("PRIVATE-TEXTAREA-VALUE");
     await expect(panel.getByLabel("AI model")).toBeVisible();
-    await expect(panel.getByLabel("AI model")).toContainText("Ollama · llama3.2");
+    await expect(panel.getByLabel("AI model")).toContainText(
+      "Ollama · llama3.2",
+    );
     await panel.getByLabel("AI model").selectOption("gemini");
     await panel
       .getByRole("button", { name: "Draft summary", exact: true })

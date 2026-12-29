@@ -209,10 +209,7 @@ function agentModel(provider: InsightProvider) {
   }
 }
 
-async function streamAgentTurn(
-  request: AgentRequest,
-  messages: ChatMessage[],
-) {
+async function streamAgentTurn(request: AgentRequest, messages: ChatMessage[]) {
   switch (request.provider) {
     case "gemini":
       return streamGemini(request, messages);
