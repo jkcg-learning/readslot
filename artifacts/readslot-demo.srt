@@ -1,39 +1,55 @@
 1
-00:00:00,000 --> 00:00:07,600
-ReadSlot already saves a page, picks one next read, and asks Groq or Gemini for a summary you approve.
+00:00:00,000 --> 00:00:07,850
+ReadSlot already saves a page, picks one next read, and asks Groq, Gemini, or local Ollama for a summary you approve.
 
 2
-00:00:10,000 --> 00:00:11,431
-Now Ask the shelf.
+00:00:08,000 --> 00:00:09,024
+Ask your library.
 
 3
-00:00:11,431 --> 00:00:16,080
-The model cannot see this local library, so it has to use tools.
+00:00:09,024 --> 00:00:10,730
+This run uses local Ollama.
 
 4
-00:00:18,000 --> 00:00:21,700
-I ask for queued minutes and a ten-minute next read.
+00:00:10,730 --> 00:00:15,850
+The model cannot see these saved pages, so each turn has to call a tool.
 
 5
-00:00:21,700 --> 00:00:23,920
-Watch each tool call and result.
+00:00:16,000 --> 00:00:20,822
+I ask for queued pages, queued minutes, and a ten-minute next read.
 
 6
-00:00:30,000 --> 00:00:35,316
-The tools add 33 queued minutes and choose Make room for deep reading.
+00:00:20,822 --> 00:00:22,430
+Query one uses Pages.
 
 7
-00:00:35,316 --> 00:00:37,360
-The shelf itself stays unchanged.
+00:00:22,430 --> 00:00:26,850
+It lists seven pages with topics such as Chunking and Embeddings.
 
 8
-00:00:52,000 --> 00:00:53,547
-Ask the shelf.
+00:00:27,000 --> 00:00:31,975
+Query two carries that list and uses Next read with ten minutes.
 
 9
-00:00:53,547 --> 00:00:54,062
-ReadSlot.
+00:00:31,975 --> 00:00:36,120
+The tool picks RAG versus Graph RAG versus Agentic RAG.
 
 10
-00:00:54,062 --> 00:00:56,640
-Make time for what matters.
+00:00:38,000 --> 00:00:40,157
+Query three uses Total time.
+
+11
+00:00:40,157 --> 00:00:47,060
+Its purpose is to add the queued minutes, and it returns 187 minutes across 7 pages.
+
+12
+00:00:47,060 --> 00:00:50,080
+Then Suggested read opens the eight-minute page.
+
+13
+00:00:52,000 --> 00:00:58,611
+Ask your library, keep every tool result visible, then open the suggested page.
+
+14
+00:00:58,611 --> 00:00:59,120
+ReadSlot.

@@ -27,8 +27,8 @@ Docker, hosted login page, or website. Node/npm are development tools only.
 | Reading data  | IndexedDB behind a typed local repository                                                   | Queue, source text, notes, topics, summary revisions, and follow-ups       |
 | Settings      | Chrome storage local; do not use storage sync                                               | Local preferences and reminder delivery markers                            |
 | AI credential | Owner-entered key in Chrome storage session, trusted contexts only                          | No bundled secret or persistent on-disk key; re-enter after restart/reload |
-| Optional AI   | Native fetch from the trusted extension UI to Groq and Gemini Flash                         | No hosted proxy or separately running local helper                         |
-| AI response   | Streamed JSON from `openai/gpt-oss-20b` or `gemini-3.8-flash`, schema validation, one retry | Structured draft summaries, topics, and action suggestions                 |
+| Optional AI   | Native fetch from the trusted extension UI to Groq, Gemini Flash, or local Ollama           | No hosted proxy; Ollama is an optional local model the owner already runs |
+| AI response   | Streamed JSON from `openai/gpt-oss-20b`, `gemini-3.8-flash`, or `llama3.2`, schema validation, one retry | Structured draft summaries, topics, and action suggestions                 |
 | Reminders     | Chrome alarms and opt-in notifications                                                      | Browser-native scheduling with persisted reminder state                    |
 | Local backup  | Versioned JSON export and validated import                                                  | A user-controlled copy of the library, excluding all secrets               |
 | Demo          | Remotion rendered locally; FFmpeg for media checks                                          | Short animated scenes, real Chrome footage, captions, and MP4              |

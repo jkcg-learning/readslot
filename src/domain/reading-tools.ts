@@ -9,12 +9,12 @@ export type ReadingTool = {
   schema: Record<string, unknown>;
 };
 
-/** The three local tools. The model cannot see the shelf without them. */
+/** The three local tools. The model cannot see the library without them. */
 export const readingTools: ReadingTool[] = [
   {
     name: "list_saved_pages",
     description:
-      "List saved pages from this Chrome profile. Use it before naming a page, deadline, or topic. It does not return article text.",
+      "List saved pages from this Chrome profile. Use it before naming a page, deadline, or topic. It does not return article text or minute estimates.",
     schema: {
       type: "object",
       additionalProperties: false,
@@ -91,7 +91,7 @@ export function runReadingTool(
 
 function listSavedPages(library: Library, args: Record<string, unknown>) {
   const status = readStatus(args.status, "queued");
-  const pages = selectPages(library.items, status).slice(0, 40).map(publicPage);
+  const pages = selectPages(library.items, status).slice(0, 40).map(listedPage);
   return { status, count: pages.length, pages };
 }
 
@@ -140,9 +140,21 @@ function selectPages(items: ReadingItem[], status: (typeof statuses)[number]) {
   return items.filter((item) => item.status === status);
 }
 
+function listedPage(item: ReadingItem) {
+  return {
+    id: item.id,
+    title: item.title,
+    status: item.status,
+    dueAt: item.dueAt,
+    topics: item.topics,
+  };
+}
+
 function publicPage(item: ReadingItem) {
   return {
+    id: item.id,
     title: item.title,
+    url: item.url,
     status: item.status,
     estimatedMinutes: item.estimatedMinutes,
     dueAt: item.dueAt,

@@ -9,20 +9,25 @@ ReadSlot for my own daily reading: save a page, set a deadline, choose what
 fits the time available, keep notes, and follow through with a next action.
 
 The reading list, notes, summaries, and review history stay in my Chrome
-profile. Groq is optional and receives source text only when I request AI.
-This is a personal desktop Chrome prototype, not a public store release.
+profile. Groq, Gemini, and local Ollama are optional and run only when I
+request AI. This is a personal desktop Chrome prototype, not a public store
+release.
 
-This demo first recaps save, next read, and approved summaries. Then it shows
-one live Groq reading-agent run on a synthetic shelf: the question, each tool
-call, each tool result, and the final answer. Narration was generated locally
-with Gradium Phonon and my own voice clone.
+This demo first recaps save, next read, and approved summaries. Then it explains
+one live local Ollama reading-agent run on a Daily Dose of Data Science library:
+why the model needs tools, Query 1 using Pages to list seven articles with
+topics, Query 2 using Next read for the eight-minute RAG comparison, Query 3
+using Total time to add 187 queued minutes, and Suggested read opening that
+page. Narration was generated locally with Gradium Phonon and my own voice
+clone.
 
 Chapters:
 
 - 0:00 What ReadSlot already does
-- 0:10 Ask the shelf
-- 0:18 Live Groq agent run
-- 0:30 The chain stays visible
+- 0:08 Ask your library
+- 0:16 Query 1 uses Pages
+- 0:27 Query 2 uses Next read
+- 0:38 Query 3 uses Total time
 - 0:52 Make time for what matters
 
 Files: readslot-demo.mp4, readslot-demo.srt, readslot-poster.png.

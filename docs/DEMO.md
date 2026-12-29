@@ -2,19 +2,19 @@
 
 Status: Finished 60-second export, SRT captions, poster, and source are available.
 Narration was rendered locally with ptts 0.8.5 and public Phonon 31m English
-from the owner's voice embedding. The film first recaps save, next read, and
-approved summaries, then shows one live Groq reading-agent run. Sampled frames
-and metadata were checked on this export. Listening before upload is still
-useful.
+from the owner's voice embedding. The film recaps the earlier ReadSlot flow,
+then explains each live agent turn. Sampled frames and metadata were checked
+on this export. Listening before upload is still useful.
 
 ## Deliverable
 
 A 60-second landscape video for YouTube at 1920 × 1080 and 30 fps. The first
-scene summarizes the earlier ReadSlot flow. The rest of the film shows the
-local reading agent: a question, tool calls, tool results, and the final answer.
+scene summarizes save, next read, and approved summaries. The rest of the film
+explains Ask your library: why tools are required, Query 1 Pages, Query 2 Next
+read, Query 3 Total time, and the Suggested read button that opens the page.
 
 Audience: the owner and viewers interested in managing their own reading backlog.
-Message: ask the local shelf, and keep each tool result visible.
+Message: ask the local library, and keep each tool result visible.
 Closing line: Make time for what matters.
 
 Narration uses the owner's Phonon clone, rendered locally with ptts 0.8.5 and
@@ -23,23 +23,24 @@ actual script and scene timing are in marketing/video/scenes.json.
 
 ## Storyboard
 
-| Time    | Picture and source                             | On-screen copy                          | Narration                                                                                                |
-| ------- | ---------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 0–10 s  | Earlier Now capture                            | Save. Choose. Then review.              | ReadSlot already saves a page, picks one next read, and asks Groq or Gemini for a summary you approve.   |
-| 10–18 s | Live still of Ask the shelf                    | Ask the shelf. The model cannot see it. | Now Ask the shelf. The model cannot see this local library, so it has to use tools.                      |
-| 18–30 s | Live Groq agent recording on a synthetic shelf | Each query. Each tool result.           | I ask for queued minutes and a ten-minute next read. Watch each tool call and result.                    |
-| 30–52 s | Still of the finished chain and answer         | 33 minutes queued. One page fits ten.   | The tools add 33 queued minutes and choose Make room for deep reading. The shelf itself stays unchanged. |
-| 52–60 s | Closing scene                                  | Make time for what matters.             | Ask the shelf. ReadSlot. Make time for what matters.                                                     |
+| Time    | Picture and source                                | On-screen copy                             | Narration                                                                                                                                                                      |
+| ------- | ------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0–8 s   | Earlier Now capture                               | Save. Choose. Then review.                 | ReadSlot already saves a page, picks one next read, and asks Groq, Gemini, or local Ollama for a summary you approve.                                                          |
+| 8–16 s  | Live still of Ask your library                    | Ask your library. The model cannot see it. | Ask your library. This run uses local Ollama. The model cannot see these saved pages, so each turn has to call a tool.                                                         |
+| 16–27 s | Live Ollama still of Query 1                      | Query 1. Pages.                            | I ask for queued pages, queued minutes, and a ten-minute next read. Query one uses Pages. It lists seven pages with topics such as Chunking and Embeddings.                    |
+| 27–38 s | Live Ollama still of Query 2                      | Query 2. Next read.                        | Query two carries that list and uses Next read with ten minutes. The tool picks RAG versus Graph RAG versus Agentic RAG.                                                       |
+| 38–52 s | Live Ollama still of Query 3 and Suggested read   | Query 3. Total time.                       | Query three uses Total time. Its purpose is to add the queued minutes, and it returns 187 minutes across 7 pages. Then Suggested read opens the eight-minute page.             |
+| 52–60 s | Closing scene                                     | Make time for what matters.                | Ask your library, keep every tool result visible, then open the suggested page. ReadSlot.                                                                                      |
 
 Total: 60 seconds / 1,800 frames at 30 fps.
 
 ## Capture plan and claim checks
 
-Use a clean Chrome profile with a small seeded local queue of nonprivate pages.
-The agent scene is one real Groq request. The key stays out of the recording.
-The chain on screen is the live tool loop: `sum_reading_minutes`, then
-`choose_next_read`, then the final answer. Do not present a fixture as live
-model output.
+Use a clean Chrome profile with a seeded local queue of public Daily Dose of
+Data Science pages. The agent scene is one real local Ollama `llama3.2` request.
+The chain on screen is the live tool loop: **Pages**, then **Next read**, then
+**Total time**, then the final answer and Suggested read. Do not present a
+fixture as live model output.
 
 ## Production and handoff checks
 

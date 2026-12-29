@@ -39,13 +39,20 @@ it("lists queued pages without article text", () => {
     "Long page",
   ]);
   expect(JSON.stringify(result)).not.toContain("word");
+  expect(JSON.stringify(result)).not.toContain("estimatedMinutes");
 });
 
 it("chooses the next read with the queue rules", () => {
+  const library = shelf();
   const result = JSON.parse(
-    runReadingTool(shelf(), "choose_next_read", { minutes: 10 }),
-  ) as { next: { title: string }; urgent: { title: string } | null };
+    runReadingTool(library, "choose_next_read", { minutes: 10 }),
+  ) as {
+    next: { id: string; title: string; url: string };
+    urgent: { title: string } | null;
+  };
   expect(result.next.title).toBe("Short page");
+  expect(result.next.url).toBe("https://example.com/short");
+  expect(result.next.id).toBe(library.items[0]!.id);
   expect(result.urgent?.title).toBe("Long page");
 });
 

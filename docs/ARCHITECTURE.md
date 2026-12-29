@@ -3,9 +3,9 @@
 ## Confirmed foundation
 
 Build one Chrome Manifest V3 application using WXT, React, TypeScript, IndexedDB,
-and browser-native reminders. Optional Groq or Gemini Flash runs only on explicit
-user action with the owner's session-only keys. There is no backend, account, or
-sync service.
+and browser-native reminders. Optional Groq, Gemini Flash, or local Ollama runs only on explicit
+user action. Groq and Gemini use the owner's session-only keys. Ollama needs no
+key and stays on this computer. There is no backend, account, or sync service.
 The owner approved the stack, single-application layout, and private licensing,
 then requested Fast Mode. The owner subsequently authorized a new private
 ReadSlot repository. Use this project folder as its Git root so the unrelated
@@ -18,6 +18,7 @@ flowchart LR
   Domain --> DB[(Local IndexedDB)]
   Panel -->|explicit AI request| Groq[Groq API]
   Panel -->|explicit AI request| Gemini[Gemini Flash API]
+  Panel -->|explicit AI request| Ollama[Local Ollama]
   Session[Session-only user keys] --> Panel
   Worker[Chrome background worker] --> DB
   Worker --> Alarms[Alarms and notifications]
@@ -36,13 +37,18 @@ flowchart LR
 - `src/browser/` captures a user-authorized page and schedules Chrome reminders.
   Page capture extracts bounded plain text; the page never gets library or key
   access. A side-panel click after navigation may need site permission.
-- `src/ai/` streams from fixed Groq and Gemini HTTPS endpoints in the trusted
-  extension UI. Source kind and partial-input status are explicit. Validate
-  every completed reply against the insights schema, retry once with the
-  validation error, and never let generation approve a summary or schedule tasks.
+- `src/ai/` streams from fixed Groq and Gemini HTTPS endpoints, or from local
+  Ollama at `http://127.0.0.1:11434`, in the trusted extension UI. Source kind
+  and partial-input status are explicit. Validate every completed reply against
+  the insights schema, retry once with the validation error, and never let
+  generation approve a summary or schedule tasks.
   The reading agent calls the same providers in a loop of at most 6 turns. Each
   later query includes the earlier question, model reply, tool name, and tool
-  result. Tools run locally against the shelf and cannot change saved pages.
+  result. Tools run locally against the library and cannot change saved pages.
+  If the question asks to list pages, for a minute total, or for the next read,
+  a final answer waits until those tools have run.
+  After a next-read result, the panel can open the matched saved URL in a new
+  tab. The model text is not used as a URL.
 - `src/ui/` binds the above modules to narrow-panel Now, Library, item detail,
   and Settings views. Keep unsaved input visible after failed persistence.
 - `entrypoints/` contains the side panel and background worker. The worker

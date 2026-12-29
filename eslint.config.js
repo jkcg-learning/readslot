@@ -12,6 +12,7 @@ export default tseslint.config(
       ".cache/**",
       ".local/**",
       "artifacts/readslot-*-chrome/**",
+      "artifacts/readslot-chrome/**",
       "marketing/**",
       "test-results/**",
       "playwright-report/**",

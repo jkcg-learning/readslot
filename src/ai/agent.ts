@@ -6,6 +6,7 @@ import {
   type AgentStep,
 } from "./agent-schema";
 import type { InsightProvider } from "./insights";
+import { OLLAMA_MODEL, streamOllamaChat } from "./ollama";
 import { readSse } from "./sse";
 
 const GROQ_MODEL = "openai/gpt-oss-20b";
@@ -45,12 +46,12 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 export async function runReadingAgent(
   request: AgentRequest,
 ): Promise<AgentRun> {
-  if (!request.key.trim())
+  if (request.provider !== "ollama" && !request.key.trim())
     throw new Error(
       "Add a Groq or Gemini key in Settings for this browser session.",
     );
   if (!request.question.trim())
-    throw new Error("Ask a question about the local shelf first.");
+    throw new Error("Ask a question about the local library first.");
 
   const messages: ChatMessage[] = [
     { role: "user", content: request.question.trim() },
@@ -63,6 +64,22 @@ export async function runReadingAgent(
     messages.push({ role: "assistant", content: JSON.stringify(step) });
 
     if (step.action === "final") {
+      const missing = missingTools(request.question, steps);
+      if (missing.length) {
+        messages.push({
+          role: "user",
+          content: `Do not answer yet. Call these tools first: ${missing.join(", ")}. Do not invent those facts.`,
+        });
+        continue;
+      }
+      if (/^[[{]/.test(step.answer.trim())) {
+        messages.push({
+          role: "user",
+          content:
+            "Write the final answer in plain sentences from the tool results. Do not return JSON.",
+        });
+        continue;
+      }
       steps.push({
         query,
         thought: step.thought,
@@ -75,7 +92,7 @@ export async function runReadingAgent(
       return {
         answer: step.answer,
         steps,
-        model: request.provider === "gemini" ? GEMINI_MODEL : GROQ_MODEL,
+        model: agentModel(request.provider),
       };
     }
 
@@ -96,7 +113,7 @@ export async function runReadingAgent(
   }
 
   throw new Error(
-    "The reading agent stopped after 6 steps without a final answer. Nothing on the shelf was changed.",
+    "The reading agent stopped after 6 steps without a final answer. Nothing in the library was changed.",
   );
 }
 
@@ -112,7 +129,9 @@ async function readStep(
       ...messages,
       {
         role: "user" as const,
-        content: `The previous reply failed validation: ${failure instanceof Error ? failure.message : "Invalid JSON."}\nPrevious reply:\n${raw.slice(0, 2_000)}\nReturn only valid JSON for the agent step.`,
+        content: raw.trim()
+          ? `The previous reply failed validation: ${failure instanceof Error ? failure.message : "Invalid JSON."}\nPrevious reply:\n${raw.slice(0, 2_000)}\nReturn only valid JSON for the agent step.`
+          : "The previous reply was empty. Return only valid JSON for the agent step.",
       },
     ];
     const retry = await completeAgentTurn(request, retryMessages);
@@ -120,11 +139,27 @@ async function readStep(
       return parseAgentStep(retry);
     } catch (retryFailure) {
       throw new Error(
-        "The model returned an unsupported agent step. Nothing on the shelf was changed.",
+        "The model returned an unsupported agent step. Nothing in the library was changed.",
         { cause: retryFailure },
       );
     }
   }
+}
+
+function missingTools(question: string, steps: AgentTraceStep[]): string[] {
+  const asked = question.toLowerCase();
+  const used = new Set(steps.map((step) => step.tool).filter(Boolean));
+  const missing: string[] = [];
+  if (/\b(list|queued pages)\b/.test(asked) && !used.has("list_saved_pages"))
+    missing.push("list_saved_pages");
+  if (/\b(minutes|total)\b/.test(asked) && !used.has("sum_reading_minutes"))
+    missing.push("sum_reading_minutes");
+  if (
+    /\b(next read|read next|what should i read)\b/.test(asked) &&
+    !used.has("choose_next_read")
+  )
+    missing.push("choose_next_read");
+  return missing;
 }
 
 function callTool(library: Library, step: AgentStep): string {
@@ -144,7 +179,7 @@ function systemPrompt() {
         `${tool.name}: ${tool.description} Schema: ${JSON.stringify(tool.schema)}`,
     )
     .join("\n");
-  return `You are ReadSlot's reading agent. The local shelf is private and you cannot see it unless a tool returns it. Do not invent page titles, counts, deadlines, or minute totals. Call a tool when you need a local fact. You may call tools across several turns. Each reply is one JSON object with thought, action, tool, argumentsJson, and answer. For a tool call, set action to tool, name the tool, put its arguments in argumentsJson as a JSON object string, and leave answer empty. For the final reply, set action to final, leave tool empty, set argumentsJson to {}, and write the answer from the tool results. Never claim a page was saved, approved, or scheduled.
+  return `You are ReadSlot's reading agent. The local library is private and you cannot see it unless a tool returns it. Do not invent page titles, counts, deadlines, or minute totals. Never add minutes yourself. Call a tool when you need a local fact. If the owner asks to list pages, for a minute total, or for the next read, call the matching tools before the final answer. You may call tools across several turns. Each reply is one JSON object with thought, action, tool, argumentsJson, and answer. For a tool call, set action to tool, name the tool, put its arguments in argumentsJson as a JSON object string, and leave answer empty. For the final reply, set action to final, leave tool empty, set argumentsJson to {}, and write the answer from the tool results in plain text. Do not use HTML or Markdown links. Never claim a page was saved, approved, or scheduled.
 
 Tools:
 ${tools}`;
@@ -154,9 +189,52 @@ async function completeAgentTurn(
   request: AgentRequest,
   messages: ChatMessage[],
 ): Promise<string> {
-  return request.provider === "gemini"
-    ? streamGemini(request, messages)
-    : streamGroq(request, messages);
+  const raw = await streamAgentTurn(request, messages);
+  if (raw.trim() || request.provider !== "groq") return raw;
+  return streamGroq(request, messages);
+}
+
+function agentModel(provider: InsightProvider) {
+  switch (provider) {
+    case "gemini":
+      return GEMINI_MODEL;
+    case "ollama":
+      return OLLAMA_MODEL;
+    case "groq":
+      return GROQ_MODEL;
+    default: {
+      const exhaustive: never = provider;
+      throw new Error(`Unsupported provider: ${String(exhaustive)}`);
+    }
+  }
+}
+
+async function streamAgentTurn(
+  request: AgentRequest,
+  messages: ChatMessage[],
+) {
+  switch (request.provider) {
+    case "gemini":
+      return streamGemini(request, messages);
+    case "ollama":
+      return streamOllama(request, messages);
+    case "groq":
+      return streamGroq(request, messages);
+    default: {
+      const exhaustive: never = request.provider;
+      throw new Error(`Unsupported provider: ${String(exhaustive)}`);
+    }
+  }
+}
+
+async function streamOllama(request: AgentRequest, messages: ChatMessage[]) {
+  const streamed = await streamOllamaChat({
+    messages: [{ role: "system", content: systemPrompt() }, ...messages],
+    schema: agentStepJsonSchema,
+    maxTokens: 2500,
+    signal: request.signal,
+  });
+  return streamed.raw;
 }
 
 async function streamGroq(request: AgentRequest, messages: ChatMessage[]) {
@@ -171,7 +249,9 @@ async function streamGroq(request: AgentRequest, messages: ChatMessage[]) {
       },
       body: JSON.stringify({
         model: GROQ_MODEL,
-        max_completion_tokens: 800,
+        max_completion_tokens: 2500,
+        reasoning_effort: "low",
+        include_reasoning: false,
         stream: true,
         messages: [{ role: "system", content: systemPrompt() }, ...messages],
         response_format: {
@@ -187,15 +267,24 @@ async function streamGroq(request: AgentRequest, messages: ChatMessage[]) {
   );
   if (!response.ok) throw groqHttpError(response.status);
   let raw = "";
+  let reasoning = "";
   await readSse(response, (payload) => {
     if (payload === "[DONE]") return;
     const chunk = JSON.parse(payload) as {
-      choices?: { delta?: { content?: string } }[];
+      choices?: { delta?: { content?: string; reasoning?: string } }[];
     };
-    const delta = chunk.choices?.[0]?.delta?.content;
-    if (delta) raw += delta;
+    const delta = chunk.choices?.[0]?.delta;
+    if (delta?.content) raw += delta.content;
+    if (delta?.reasoning) reasoning += delta.reasoning;
   });
-  return raw;
+  return raw.trim() ? raw : jsonFromReasoning(reasoning);
+}
+
+function jsonFromReasoning(reasoning: string): string {
+  const start = reasoning.indexOf("{");
+  const end = reasoning.lastIndexOf("}");
+  if (start === -1 || end <= start) return reasoning;
+  return reasoning.slice(start, end + 1);
 }
 
 async function streamGemini(request: AgentRequest, messages: ChatMessage[]) {
@@ -203,7 +292,7 @@ async function streamGemini(request: AgentRequest, messages: ChatMessage[]) {
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:streamGenerateContent?alt=sse`,
     {
       method: "POST",
-      signal: request.signal ?? AbortSignal.timeout(90_000),
+      signal: request.signal ?? AbortSignal.timeout(180_000),
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": request.key.trim(),

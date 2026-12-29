@@ -151,6 +151,57 @@ it("retries once with the validation error, then accepts a valid reply", async (
   expect(result.retried).toBe(true);
 });
 
+function ollamaStream(content: string, splitAt = 12) {
+  const first = content.slice(0, splitAt);
+  const rest = content.slice(splitAt);
+  const encoder = new TextEncoder();
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            `${JSON.stringify({ message: { content: first }, done: false })}\n`,
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            `${JSON.stringify({
+              message: { content: rest },
+              done: true,
+              prompt_eval_count: 11,
+              eval_count: 9,
+            })}\n`,
+          ),
+        );
+        controller.close();
+      },
+    }),
+    { headers: { "Content-Type": "application/x-ndjson" } },
+  );
+}
+
+it("streams local Ollama tokens without an API key", async () => {
+  const payload = JSON.stringify(validDraft);
+  const fetcher = vi.fn().mockResolvedValue(ollamaStream(payload));
+  vi.stubGlobal("fetch", fetcher);
+  const seen: string[] = [];
+  const result = await generateInsights({
+    provider: "ollama",
+    key: "",
+    source: "Source text",
+    task: "summary",
+    onToken: (text) => seen.push(text),
+  });
+  const request = JSON.parse(fetcher.mock.calls[0]![1].body);
+  expect(fetcher.mock.calls[0]![0]).toBe("http://127.0.0.1:11434/api/chat");
+  expect(request.model).toBe("llama3.2");
+  expect(request.stream).toBe(true);
+  expect(seen.at(-1)).toBe(payload);
+  expect(result.model).toBe("llama3.2");
+  expect(result.summary).toBe("A draft");
+  expect(result.usage?.totalTokens).toBe(20);
+});
+
 it("fails closed after a second invalid reply and does not retry quota errors", async () => {
   vi.stubGlobal(
     "fetch",

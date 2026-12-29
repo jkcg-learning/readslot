@@ -16,6 +16,32 @@ succeeded for `jkcg-learning`.
 Work starts after owner acceptance. Move a card to Done only after default-branch
 CI is green. Production releases and legal review stay human-owned issues.
 
+## Issue #12 — Add local Ollama to the model list
+
+Decision: **Do now**. The owner asked to add local Ollama to the model list so
+Ask your library and optional drafts can run on this computer when Groq or
+Gemini is unavailable. Ollama needs no API key. It runs only after an explicit
+UI action and local host permission. Other model names and remote Ollama hosts
+stay deferred.
+
+## Issue #11 — Show the agent recommendation as an open-page button
+
+Decision: **Do now**. After Ask your library finishes, the owner wants the
+recommended saved page as a real button. Clicking it opens that page's saved
+HTTP(S) URL in a new tab. The URL comes from the local library record that
+`choose_next_read` returned, not from the model text. The owner then asked to
+recut the 60-second film so the live run shows that button, all three tool
+calls, Query 3, and narration without long silent gaps. The owner then asked
+the demo library to carry more topics, and for Query 3 and its purpose to
+appear in the film.
+
+## Issue #10 — Show reading-agent tool calls as readable UI chips
+
+Decision: **Do now**. The owner asked for each tool call in Ask your library to
+appear as a readable button-style chip, with the result in plain language,
+instead of function-style text. The approved labels are **Pages**, **Next read**,
+and **Total time**, and visible **shelf** wording becomes **library**.
+
 ## Issue #9 — Add a local reading agent with three tools
 
 Decision: **Do now**. The owner asked to advance the third assignment on the
@@ -30,7 +56,7 @@ Decision: **Do now**. Owner accepted Groq `openai/gpt-oss-20b` plus Gemini Flash
 baseline table, and a short demo video. The owner will upload YouTube and share
 the link.
 
-Deferred: accounts, sync, Ollama, paid models.
+Deferred: accounts, sync, paid models. Local Ollama is now in scope as issue #12.
 
 ## Local ReadSlot MVP delivery
 
