@@ -8,10 +8,11 @@ import {
   insightsJsonSchema,
   type InsightsDraft,
 } from "./schema";
+import { OLLAMA_MODEL, streamOllamaChat } from "./ollama";
 import { readSse } from "./sse";
 
-/** Supported free inference providers for explicit ReadSlot drafts. */
-export type InsightProvider = "groq" | "gemini";
+/** Supported inference providers for explicit ReadSlot drafts. */
+export type InsightProvider = "groq" | "gemini" | "ollama";
 
 /** Token usage reported by a provider when the stream includes it. */
 export type TokenUsage = {
@@ -46,7 +47,7 @@ const GEMINI_MODEL = "gemini-3.8-flash";
 export async function generateInsights(
   request: InsightRequest,
 ): Promise<InsightResult> {
-  if (!request.key.trim())
+  if (request.provider !== "ollama" && !request.key.trim())
     throw new Error(
       request.provider === "gemini"
         ? "Add your Gemini key in Settings for this browser session."
@@ -97,10 +98,7 @@ function isValidationFailure(failure: unknown) {
 }
 
 async function completeOnce(request: InsightRequest, retry?: RetryHint) {
-  const streamed =
-    request.provider === "gemini"
-      ? await streamGemini(request, retry)
-      : await streamGroq(request, retry);
+  const streamed = await streamProvider(request, retry);
   try {
     return { ...streamed, draft: parseInsights(streamed.raw) };
   } catch (failure) {
@@ -117,11 +115,54 @@ function finish(
   return {
     ...completed.draft,
     partial: request.source.length > 18_000,
-    model: request.provider === "gemini" ? GEMINI_MODEL : GROQ_MODEL,
+    model: providerModel(request.provider),
     retried,
     latencyMs: Date.now() - started,
     usage: completed.usage,
   };
+}
+
+async function streamProvider(request: InsightRequest, retry?: RetryHint) {
+  switch (request.provider) {
+    case "gemini":
+      return streamGemini(request, retry);
+    case "ollama":
+      return streamOllama(request, retry);
+    case "groq":
+      return streamGroq(request, retry);
+    default: {
+      const exhaustive: never = request.provider;
+      throw new Error(`Unsupported provider: ${String(exhaustive)}`);
+    }
+  }
+}
+
+function providerModel(provider: InsightProvider) {
+  switch (provider) {
+    case "gemini":
+      return GEMINI_MODEL;
+    case "ollama":
+      return OLLAMA_MODEL;
+    case "groq":
+      return GROQ_MODEL;
+    default: {
+      const exhaustive: never = provider;
+      throw new Error(`Unsupported provider: ${String(exhaustive)}`);
+    }
+  }
+}
+
+async function streamOllama(request: InsightRequest, retry?: RetryHint) {
+  return streamOllamaChat({
+    messages: [
+      { role: "system", content: insightSystemPrompt(request.task) },
+      { role: "user", content: insightUserPrompt(request.source, retry) },
+    ],
+    schema: insightsJsonSchema,
+    maxTokens: 1800,
+    signal: request.signal,
+    onToken: request.onToken,
+  });
 }
 
 async function streamGroq(request: InsightRequest, retry?: RetryHint) {

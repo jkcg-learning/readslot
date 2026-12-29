@@ -231,7 +231,7 @@ export function encodeBackup(library: Library): string {
   const text = JSON.stringify(library);
   if (new TextEncoder().encode(text).length > MAX_BACKUP_BYTES) {
     throw new Error(
-      "The local shelf has reached its 20 MB backup limit. Export your saved library, then remove unneeded pages or source text before adding more.",
+      "The local library has reached its 20 MB backup limit. Export your saved library, then remove unneeded pages or source text before adding more.",
     );
   }
   return text;

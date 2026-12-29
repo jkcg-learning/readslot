@@ -28,6 +28,13 @@ import {
   type CaptureTarget,
 } from "../browser/capture";
 import { generateInsights, type InsightProvider } from "../ai/insights";
+import { OLLAMA_ORIGIN } from "../ai/ollama";
+import { runReadingAgent, type AgentTraceStep } from "../ai/agent";
+import {
+  describeToolCall,
+  describeToolResult,
+  recommendedRead,
+} from "./agent-display";
 
 type Save = (update: (library: Library) => void) => Promise<void>;
 type IconName =
@@ -264,7 +271,7 @@ export function App() {
       {!loaded ? (
         <main>
           <p className="muted" role="status">
-            Opening your local shelf…
+            Opening your local library…
           </p>
         </main>
       ) : item ? (
@@ -377,7 +384,9 @@ export function App() {
               <p>{host(next.next.url)}</p>
               <div className="next-meta">
                 <span>{dateLabel(next.next.dueAt)}</span>
-                {next.next.topics[0] && <span>{next.next.topics[0]}</span>}
+                {next.next.topics.length > 0 && (
+                  <span>{next.next.topics.join(" / ")}</span>
+                )}
               </div>
               <button
                 className="light-button"
@@ -422,7 +431,7 @@ export function App() {
           <div className="shelf-stats">
             <div>
               <strong>{pending.length}</strong>
-              <span>on your shelf</span>
+              <span>saved</span>
             </div>
             <div>
               <strong>
@@ -444,6 +453,10 @@ export function App() {
               <span>finished</span>
             </div>
           </div>
+          <ReadingAgent
+            library={library}
+            onError={(failure) => setError(message(failure))}
+          />
           <FollowupList
             library={library}
             save={save}
@@ -451,7 +464,7 @@ export function App() {
             onError={(failure) => setError(message(failure))}
           />
           <footer className="app-footer">
-            <span className="tiny-dot" /> Your shelf stays on this computer.
+            <span className="tiny-dot" /> Your library stays on this computer.
           </footer>
         </main>
       )}
@@ -497,7 +510,7 @@ function LibraryView({
     <main>
       <div className="eyebrow">A PLACE FOR WHAT MATTERS</div>
       <h1>
-        Your reading shelf<span className="brand-dot">.</span>
+        Your reading library<span className="brand-dot">.</span>
       </h1>
       <p className="intro">Give each page a purpose. Let the rest go.</p>
       <button
@@ -579,7 +592,7 @@ function LibraryView({
       {!items.length && (
         <div className="empty-card">
           <Icon name="book" />
-          <h3>A little space on your shelf.</h3>
+          <h3>A little space in your library.</h3>
           <p>Save a page or change the filters to find your reads.</p>
         </div>
       )}
@@ -615,8 +628,7 @@ function ItemDetail({
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     void browser.storage.local.get("aiProvider").then((value) => {
-      if (value.aiProvider === "gemini" || value.aiProvider === "groq")
-        setProvider(value.aiProvider);
+      if (isInsightProvider(value.aiProvider)) setProvider(value.aiProvider);
     });
   }, []);
   useEffect(() => () => controller.current?.abort(), []);
@@ -637,34 +649,16 @@ function ItemDetail({
       const groqKey = typeof stored.groqKey === "string" ? stored.groqKey : "";
       const geminiKey =
         typeof stored.geminiKey === "string" ? stored.geminiKey : "";
-      const selected: InsightProvider =
-        provider === "gemini" && geminiKey
-          ? "gemini"
-          : provider === "groq" && groqKey
-            ? "groq"
-            : geminiKey
-              ? "gemini"
-              : groqKey
-                ? "groq"
-                : provider;
+      const selected = resolveProvider(provider, groqKey, geminiKey);
       const key = selected === "gemini" ? geminiKey : groqKey;
-      if (!key)
+      if (selected !== "ollama" && !key)
         throw new Error(
           "Add a Groq or Gemini key in Settings for this browser session.",
         );
-      const origin =
-        selected === "gemini"
-          ? "https://generativelanguage.googleapis.com/*"
-          : "https://api.groq.com/*";
       const permitted = await browser.permissions.contains({
-        origins: [origin],
+        origins: [providerOrigin(selected)],
       });
-      if (!permitted)
-        throw new Error(
-          selected === "gemini"
-            ? "Enable Gemini access in Settings first."
-            : "Enable Groq access in Settings first.",
-        );
+      if (!permitted) throw new Error(providerAccessError(selected));
       controller.current = new AbortController();
       const timer = setTimeout(() => controller.current?.abort(), 180_000);
       let result;
@@ -759,7 +753,7 @@ function ItemDetail({
     <main className="detail-view">
       <button className="text-button back" onClick={back}>
         <Icon name="back" />
-        Back to your shelf
+        Back to your library
       </button>
       <div className="eyebrow">{host(item.url)}</div>
       <h1 className="detail-title">{item.title}</h1>
@@ -769,7 +763,7 @@ function ItemDetail({
             ? "Finished"
             : item.status === "archived"
               ? "Archived"
-              : "On your shelf"}
+              : "In your library"}
         </span>
         <span>
           {item.estimatedMinutes
@@ -920,7 +914,7 @@ function ItemDetail({
           <span className="pill">OPTIONAL AI</span>
         </div>
         <p className="field-help">
-          Groq or Gemini drafts. You decide what stays.
+          Groq, Gemini, or local Ollama drafts. You decide what stays.
         </p>
         <label className="source-select">
           Model for this request
@@ -935,6 +929,7 @@ function ItemDetail({
           >
             <option value="groq">Groq · openai/gpt-oss-20b</option>
             <option value="gemini">Gemini Flash · gemini-3.8-flash</option>
+            <option value="ollama">Ollama · llama3.2</option>
           </select>
         </label>
         <label className="source-select">
@@ -1102,7 +1097,7 @@ function ItemDetail({
             }).catch(onError)
           }
         >
-          {item.status === "archived" ? "Return to shelf" : "Archive page"}
+          {item.status === "archived" ? "Return to library" : "Archive page"}
         </button>
         <button
           className="text-button danger"
@@ -1236,6 +1231,173 @@ function SummaryCard({
   );
 }
 
+function ReadingAgent({
+  library,
+  onError,
+}: {
+  library: Library;
+  onError: (failure: unknown) => void;
+}) {
+  const [question, setQuestion] = useState(
+    "List my queued pages, how many queued minutes are in my library, and what should I read next if I have 10 minutes?",
+  );
+  const [provider, setProvider] = useState<InsightProvider>("groq");
+  const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState<AgentTraceStep[]>([]);
+  const [answer, setAnswer] = useState("");
+  useEffect(() => {
+    void browser.storage.local.get("aiProvider").then((value) => {
+      if (isInsightProvider(value.aiProvider)) setProvider(value.aiProvider);
+    });
+  }, []);
+  async function ask() {
+    setBusy(true);
+    setSteps([]);
+    setAnswer("");
+    try {
+      const stored = await browser.storage.session.get([
+        "groqKey",
+        "geminiKey",
+      ]);
+      const groqKey = typeof stored.groqKey === "string" ? stored.groqKey : "";
+      const geminiKey =
+        typeof stored.geminiKey === "string" ? stored.geminiKey : "";
+      const selected = resolveProvider(provider, groqKey, geminiKey);
+      const key = selected === "gemini" ? geminiKey : groqKey;
+      if (selected !== "ollama" && !key)
+        throw new Error(
+          "Add a Groq or Gemini key in Settings for this browser session.",
+        );
+      if (
+        !(await browser.permissions.contains({
+          origins: [providerOrigin(selected)],
+        }))
+      )
+        throw new Error(providerAccessError(selected));
+      const result = await runReadingAgent({
+        provider: selected,
+        key,
+        question,
+        library,
+        onStep: setSteps,
+      });
+      setAnswer(result.answer);
+      setSteps(result.steps);
+    } catch (failure) {
+      onError(failure);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const suggestion = answer ? recommendedRead(steps, library.items) : null;
+  return (
+    <section className="agent-panel" aria-label="Reading agent">
+      <div className="section-heading">
+        <h2>Ask your library</h2>
+        <span className="pill">OPTIONAL AI</span>
+      </div>
+      <p className="field-help">
+        The agent looks up this local library with tools. It does not change
+        saved pages.
+      </p>
+      <label className="source-select">
+        Model for this question
+        <select
+          aria-label="Agent model"
+          value={provider}
+          onChange={(event) =>
+            setProvider(event.target.value as InsightProvider)
+          }
+        >
+          <option value="groq">Groq · openai/gpt-oss-20b</option>
+          <option value="gemini">Gemini Flash · gemini-3.8-flash</option>
+          <option value="ollama">Ollama · llama3.2</option>
+        </select>
+      </label>
+      <textarea
+        aria-label="Agent question"
+        rows={3}
+        maxLength={500}
+        value={question}
+        onChange={(event) => setQuestion(event.target.value)}
+      />
+      <button className="primary" disabled={busy} onClick={() => void ask()}>
+        {busy ? "Working…" : "Ask the reading agent"}
+      </button>
+      {steps.length > 0 && (
+        <ol className="agent-chain">
+          {steps.map((step) => (
+            <li className="agent-step" key={step.query}>
+              <strong>Query {step.query}</strong>
+              <span>{step.thought}</span>
+              {step.tool && (
+                <ToolCall
+                  tool={step.tool}
+                  argumentsJson={step.argumentsJson}
+                  result={step.result}
+                />
+              )}
+              {step.answer && <p>{step.answer}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {answer && (
+        <p className="callout" role="status">
+          {answer}
+        </p>
+      )}
+      {suggestion && (
+        <button
+          className="agent-recommendation"
+          onClick={() => {
+            void browser.tabs.create({ url: suggestion.url }).catch(onError);
+          }}
+        >
+          <span className="agent-recommendation-kicker">Suggested read</span>
+          <strong>{suggestion.title}</strong>
+          <small>
+            {suggestion.estimatedMinutes
+              ? `${suggestion.estimatedMinutes} min`
+              : "Time unknown"}{" "}
+            · {host(suggestion.url)}
+          </small>
+          <span className="agent-recommendation-action">
+            Open page <Icon name="arrow" />
+          </span>
+        </button>
+      )}
+    </section>
+  );
+}
+
+function ToolCall({
+  tool,
+  argumentsJson,
+  result,
+}: {
+  tool: string;
+  argumentsJson: string | null;
+  result: string | null;
+}) {
+  const call = describeToolCall(tool, argumentsJson);
+  return (
+    <div className="agent-tool">
+      <div className="agent-tool-call">
+        <span className="agent-tool-button">{call.label}</span>
+        {call.details.map((detail) => (
+          <span className="agent-tool-chip" key={detail}>
+            {detail}
+          </span>
+        ))}
+      </div>
+      {result && (
+        <p className="agent-tool-result">{describeToolResult(tool, result)}</p>
+      )}
+    </div>
+  );
+}
+
 function FollowupList({
   library,
   save,
@@ -1343,6 +1505,7 @@ function Settings({
   const [geminiKey, setGeminiKey] = useState("");
   const [configured, setConfigured] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
+  const [ollamaEnabled, setOllamaEnabled] = useState(false);
   const [notification, setNotification] = useState("");
   const [backup, setBackup] = useState<Library | null>(null);
   const [lastExport, setLastExport] = useState("");
@@ -1353,6 +1516,9 @@ function Settings({
         typeof value.geminiKey === "string" && !!value.geminiKey,
       );
     });
+    void browser.permissions
+      .contains({ origins: [OLLAMA_ORIGIN] })
+      .then(setOllamaEnabled);
     void browser.notifications.getPermissionLevel().then(setNotification);
     void browser.storage.local
       .get("lastExportAt")
@@ -1435,7 +1601,7 @@ function Settings({
   }
   return (
     <main>
-      <div className="eyebrow">YOUR SHELF, YOUR CHOICES</div>
+      <div className="eyebrow">YOUR LIBRARY, YOUR CHOICES</div>
       <h1>
         Keep it simple<span className="brand-dot">.</span>
       </h1>
@@ -1544,6 +1710,43 @@ function Settings({
         )}
       </section>
       <section className="settings-card">
+        <h2>Optional local Ollama</h2>
+        <span className={`pill ${ollamaEnabled ? "green" : ""}`}>
+          {ollamaEnabled ? "Local access enabled" : "Not configured"}
+        </span>
+        <p>
+          Ollama runs llama3.2 on this computer. No API key is stored. The
+          chosen source text stays on this machine when you request AI.
+        </p>
+        <p className="field-help">
+          Start Ollama first, and allow this extension with
+          OLLAMA_ORIGINS=chrome-extension://*. ReadSlot calls
+          http://127.0.0.1:11434 only after you enable access and choose a
+          request.
+        </p>
+        <button
+          type="button"
+          className="primary"
+          onClick={() =>
+            void browser.permissions
+              .request({ origins: [OLLAMA_ORIGIN] })
+              .then((granted) => {
+                if (!granted)
+                  throw new Error(
+                    "Local Ollama access was not enabled. Local reading features still work.",
+                  );
+                setOllamaEnabled(true);
+                onNotice(
+                  "Local Ollama is ready for requests you choose. Start Ollama before asking.",
+                );
+              })
+              .catch(onError)
+          }
+        >
+          Enable local Ollama
+        </button>
+      </section>
+      <section className="settings-card">
         <h2>A copy you can keep</h2>
         <p>
           Your library lives in this Chrome profile. Export a backup before
@@ -1597,7 +1800,7 @@ function Settings({
                 )
                   .then(() => {
                     setBackup(null);
-                    onNotice("Backup merged into your local shelf.");
+                    onNotice("Backup merged into your local library.");
                   })
                   .catch(onError)
               }
@@ -1631,4 +1834,51 @@ function Settings({
       </section>
     </main>
   );
+}
+
+function isInsightProvider(value: unknown): value is InsightProvider {
+  return value === "groq" || value === "gemini" || value === "ollama";
+}
+
+function resolveProvider(
+  provider: InsightProvider,
+  groqKey: string,
+  geminiKey: string,
+): InsightProvider {
+  if (provider === "ollama") return "ollama";
+  if (provider === "gemini" && geminiKey) return "gemini";
+  if (provider === "groq" && groqKey) return "groq";
+  if (geminiKey) return "gemini";
+  if (groqKey) return "groq";
+  return provider;
+}
+
+function providerOrigin(provider: InsightProvider) {
+  switch (provider) {
+    case "gemini":
+      return "https://generativelanguage.googleapis.com/*";
+    case "ollama":
+      return OLLAMA_ORIGIN;
+    case "groq":
+      return "https://api.groq.com/*";
+    default: {
+      const exhaustive: never = provider;
+      throw new Error(`Unsupported provider: ${String(exhaustive)}`);
+    }
+  }
+}
+
+function providerAccessError(provider: InsightProvider) {
+  switch (provider) {
+    case "gemini":
+      return "Enable Gemini access in Settings first.";
+    case "ollama":
+      return "Enable local Ollama access in Settings first.";
+    case "groq":
+      return "Enable Groq access in Settings first.";
+    default: {
+      const exhaustive: never = provider;
+      throw new Error(`Unsupported provider: ${String(exhaustive)}`);
+    }
+  }
 }

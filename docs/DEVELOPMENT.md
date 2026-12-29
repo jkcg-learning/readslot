@@ -35,7 +35,9 @@ npm --prefix marketing/video run check
 ## Optional provider keys
 
 The extension reads no build-time key. Enter Groq or Gemini keys in Settings;
-they stay in Chrome session storage.
+they stay in Chrome session storage. Local Ollama needs no key. Enable local
+access in Settings, start Ollama with `llama3.2`, and allow the extension origin
+with `OLLAMA_ORIGINS=chrome-extension://*`.
 
 Live baseline only:
 

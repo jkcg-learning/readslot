@@ -15,8 +15,8 @@ Dependency direction: `entrypoints/` and `src/ui/` → adapters → `src/domain/
   validation. It has no Chrome or UI imports.
 - `src/storage/` performs transactional IndexedDB reads and writes.
 - `src/browser/` captures an explicitly saved page and schedules reminders.
-- `src/ai/` streams Groq or Gemini Flash drafts, validates JSON, and retries once
-  after a validation failure.
+- `src/ai/` streams Groq, Gemini Flash, or local Ollama drafts, validates JSON,
+  and retries once after a validation failure.
 - `marketing/video/` is a separate Remotion package and is excluded from the
   extension bundle.
 
@@ -69,10 +69,11 @@ copy those values.
 Keep public TypeScript symbols documented. `npm run lint` runs ESLint, TSDoc on
 exported symbols, and Prettier. Validate persisted data, backups, messages, URLs,
 and AI responses. IndexedDB writes must be transactional; never silently reset
-invalid stored data. Never bundle, log, export, or commit a provider key. Groq
-and Gemini Flash are optional, require an explicit UI action, stream draft
-tokens, validate JSON against the insights schema, retry once after a validation
-failure, and cannot approve summaries or create follow-ups automatically.
+invalid stored data. Never bundle, log, export, or commit a provider key. Groq,
+Gemini Flash, and local Ollama are optional, require an explicit UI action,
+stream draft tokens, validate JSON against the insights schema, retry once after
+a validation failure, and cannot approve summaries or create follow-ups
+automatically. Ollama needs no key and stays on this computer.
 
 Use only synthetic reading data in tests and captures. Label illustrative AI
 drafts; do not present fixtures as live model output. Keep voice embeddings,

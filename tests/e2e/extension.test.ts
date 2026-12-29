@@ -183,6 +183,9 @@ test("real unpacked extension: first-save permission, switching sites, notes, re
     expect(captured).not.toContain("PRIVATE-FORM-VALUE");
     expect(captured).not.toContain("PRIVATE-TEXTAREA-VALUE");
     await expect(panel.getByLabel("AI model")).toBeVisible();
+    await expect(panel.getByLabel("AI model")).toContainText(
+      "Ollama · llama3.2",
+    );
     await panel.getByLabel("AI model").selectOption("gemini");
     await panel
       .getByRole("button", { name: "Draft summary", exact: true })
@@ -198,9 +201,18 @@ test("real unpacked extension: first-save permission, switching sites, notes, re
     await expect(
       panel.getByRole("heading", { name: "Optional Gemini Flash inference" }),
     ).toBeVisible();
+    await expect(
+      panel.getByRole("heading", { name: "Optional local Ollama" }),
+    ).toBeVisible();
     await panel
       .getByRole("button", { name: "ReadSlot home", exact: true })
       .click();
+    await panel
+      .getByRole("button", { name: "Ask the reading agent", exact: true })
+      .click();
+    await expect(panel.getByRole("alert")).toContainText(
+      "Add a Groq or Gemini key",
+    );
     await source.goto(`http://second.test:${address.port}/article`);
     await source.bringToFront();
     await expect(

@@ -33,18 +33,23 @@ preserves its extension identity and local library. Settings shows the version.
 ## Everyday flow
 
 - **Now:** choose 5, 10, 20, or 30 minutes and see one explained next read.
+  Ask the reading agent about the local library. It calls `list_saved_pages`,
+  `choose_next_read`, or `sum_reading_minutes`, shows each tool result, and
+  does not change saved pages. After a next-read result, the suggested page
+  appears as a button that opens it in a new tab.
 - **Library:** search by title, URL, or topic; filter queued, finished, and archived.
 - **Page detail:** edit estimates, deadlines, topics, and reminders; write notes;
   explicitly mark the page read; add a re-read, action, or progress check.
-- **Review:** after reading, ask Groq or Gemini for a summary of the page, watch
-  the JSON stream in, then edit, approve, or reject it. Keep the generated
-  original plus the final decision. Suggestions schedule nothing until you
-  explicitly add the follow-up.
-- **Settings:** export/merge JSON backups and optionally configure Groq or Gemini.
+- **Review:** after reading, ask Groq, Gemini, or local Ollama for a summary of
+  the page, watch the JSON stream in, then edit, approve, or reject it. Keep the
+  generated original plus the final decision. Suggestions schedule nothing until
+  you explicitly add the follow-up.
+- **Settings:** export/merge JSON backups and optionally configure Groq, Gemini,
+  or local Ollama.
 
 <p>
   <img src="docs/images/now.png" width="220" alt="Now view with one next read for ten minutes">
-  <img src="docs/images/library.png" width="220" alt="Library shelf with one queued page">
+  <img src="docs/images/library.png" width="220" alt="Library with one queued page">
   <img src="docs/images/model.png" width="220" alt="Finished page with notes and the Groq model selector">
   <img src="docs/images/streaming.png" width="220" alt="Live Groq JSON streaming into the side panel">
 </p>
@@ -53,13 +58,18 @@ preserves its extension identity and local library. Settings shows the version.
   <img src="docs/images/approved.png" width="220" alt="Approved summary after the owner accepts the draft">
   <img src="docs/images/settings.png" width="220" alt="Settings with optional Groq and Gemini keys held for the session">
 </p>
+<p>
+  <img src="docs/images/agent.png" width="220" alt="Now view with Ask your library and a local Ollama model selector">
+  <img src="docs/images/agent-step.png" width="220" alt="Reading agent showing Pages as a button and the queued titles with topics">
+  <img src="docs/images/agent-answer.png" width="220" alt="Reading agent chain ending with a Suggested read button that opens the page">
+</p>
 
-Groq and Gemini Flash are optional. Enter your own Free-plan keys in Settings;
+Groq, Gemini Flash, and local Ollama are optional. Enter Groq or Gemini keys in Settings;
 Chrome holds them only for the current session. Re-enter after browser restart
 or extension reload. Only requested source text is sent to the selected model.
 Each reply must match the insights JSON schema; one validation retry is allowed.
-No hosted account, database, sync, or local helper process is required. Backups
-exclude both keys. Task-level notes stay in [docs/EVAL.md](docs/EVAL.md).
+No hosted account, database, or sync is required. Local Ollama is optional and
+needs no key. Backups exclude provider keys. Task-level notes stay in [docs/EVAL.md](docs/EVAL.md).
 Local setup notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Delivery and
 release records are in [docs/DELIVERY.md](docs/DELIVERY.md) and
 [docs/RELEASE.md](docs/RELEASE.md).
@@ -100,6 +110,7 @@ or deleting its profile data. The local store is not an encrypted vault.
 | `npm run check`                                                                 | Run the complete application quality gate                 |
 | `npm run demo:capture`                                                          | Record synthetic demo flows in a separate profile         |
 | `npm run demo:live`                                                             | Record one live Groq stream into README stills            |
+| `npm run demo:agent`                                                            | Record one live Groq reading-agent run                    |
 | `npm run demo:package-live`                                                     | Turn that recording into the landscape MP4                |
 | `npm run video:setup`                                                           | Install pinned video dependencies                         |
 | `npm run video:render`                                                          | Export the 60-second `ReadSlotDemo` MP4                   |
@@ -112,6 +123,7 @@ sites, form-value exclusion, local edits, reading completion, follow-ups, no-key
 AI failure, and offline restart. Native consent dialog interaction is not
 automated. Unit tests cover denied access, navigation races, review history,
 and provider boundaries. Live Groq or Gemini access requires the owner's keys.
+Live Ollama access requires a local Ollama server with `llama3.2`.
 `npm run eval:baseline` needs `GROQ_API_KEY` and `GEMINI_API_KEY` in that process
 only.
 
@@ -123,11 +135,11 @@ inward; React binds them in `src/ui`. See [architecture](docs/ARCHITECTURE.md),
 [product scope](docs/PRODUCT.md), and [initial decision](docs/adr/0001-initial-architecture-and-stack.md).
 
 The 60-second demo is a Remotion film with local Phonon narration in the owner's
-voice. After reading, the film says you can ask Groq or Gemini for a summary of
-the page. The review scene is the live Groq recording: JSON streams in, ReadSlot
-checks it, and the summary stays only after approval. The other scenes are real
-extension captures on synthetic pages. The Remotion source stays in the local
-`marketing/` folder and is not part of the repository.
+voice. It first recaps save, next read, and approved summaries, then shows one
+live local Ollama reading-agent run: Query 1 Pages, Query 2 Next read, Query 3
+Total time, the final answer, and the Suggested read button that opens the page.
+The Remotion source stays in the local `marketing/` folder and is not part of
+the repository.
 
 A shorter silent recording of that same Groq request is also here:
 [readslot-live-stream.mp4](artifacts/readslot-live-stream.mp4), with

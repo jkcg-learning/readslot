@@ -20,6 +20,7 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e",
     "demo:capture": "node scripts/capture-demo.mjs",
     "demo:live": "node scripts/capture-live-stream.mjs",
+    "demo:agent": "node scripts/capture-live-agent.mjs",
     "demo:package-live": "node scripts/package-live-demo.mjs",
     "video:setup": "npm --prefix marketing/video ci",
     "video:render": "npm --prefix marketing/video run render",
