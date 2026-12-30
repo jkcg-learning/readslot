@@ -6,9 +6,15 @@ node_modules
 artifacts/readslot-*-chrome
 artifacts/readslot-chrome
 package-lock.json
+mcp-server/requirements.lock
 marketing/
+mcp-server/.venv
 test-results
 playwright-report
 .cursor
+.superpowers
+.vitest
+mcp-server/tests/fixtures
 coverage
 *.srt
+entrypoints/prefab/renderer.html

@@ -2,19 +2,21 @@
 
 Status: Finished 60-second export, SRT captions, poster, and source are available.
 Narration was rendered locally with ptts 0.8.5 and public Phonon 31m English
-from the owner's voice embedding. The film recaps the earlier ReadSlot flow,
-then explains each live agent turn. Sampled frames and metadata were checked
-on this export. Listening before upload is still useful.
+from the owner's voice embedding. The film recaps Session 3, then shows one live
+local Ollama Find pages run. Sampled frames and metadata were checked on this
+export. Listening before upload is still useful.
 
 ## Deliverable
 
 A 60-second landscape video for YouTube at 1920 × 1080 and 30 fps. The first
-scene summarizes save, next read, and approved summaries. The rest of the film
-explains Ask your library: why tools are required, Query 1 Pages, Query 2 Next
-read, Query 3 Total time, and the Suggested read button that opens the page.
+scene recaps Ask your library from Session 3. The rest of the film types a topic
+in Find pages, shows Search, Fetch page, Open Library, Notes, and Dashboard,
+shows recommendation cards, Adds one page, shows Prefab in the side panel, and
+shows the read-only write refusal.
 
 Audience: the owner and viewers interested in managing their own reading backlog.
-Message: ask the local library, and keep each tool result visible.
+Message: ask the local library, find pages for a topic, keep each tool result
+visible, and review research writes.
 Closing line: Make time for what matters.
 
 Narration uses the owner's Phonon clone, rendered locally with ptts 0.8.5 and
@@ -23,24 +25,35 @@ actual script and scene timing are in marketing/video/scenes.json.
 
 ## Storyboard
 
-| Time    | Picture and source                              | On-screen copy                             | Narration                                                                                                                                                          |
-| ------- | ----------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0–8 s   | Earlier Now capture                             | Save. Choose. Then review.                 | ReadSlot already saves a page, picks one next read, and asks Groq, Gemini, or local Ollama for a summary you approve.                                              |
-| 8–16 s  | Live still of Ask your library                  | Ask your library. The model cannot see it. | Ask your library. This run uses local Ollama. The model cannot see these saved pages, so each turn has to call a tool.                                             |
-| 16–27 s | Live Ollama still of Query 1                    | Query 1. Pages.                            | I ask for queued pages, queued minutes, and a ten-minute next read. Query one uses Pages. It lists seven pages with topics such as Chunking and Embeddings.        |
-| 27–38 s | Live Ollama still of Query 2                    | Query 2. Next read.                        | Query two carries that list and uses Next read with ten minutes. The tool picks RAG versus Graph RAG versus Agentic RAG.                                           |
-| 38–52 s | Live Ollama still of Query 3 and Suggested read | Query 3. Total time.                       | Query three uses Total time. Its purpose is to add the queued minutes, and it returns 187 minutes across 7 pages. Then Suggested read opens the eight-minute page. |
-| 52–60 s | Closing scene                                   | Make time for what matters.                | Ask your library, keep every tool result visible, then open the suggested page. ReadSlot.                                                                          |
+| Time    | Picture and source                                                                           | On-screen copy                             | Narration                                                                                    |
+| ------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| 0–8 s   | Session 3 live still of Ask your library                                                     | Ask your library. Session 3.               | Session 3 already asks the local library with Pages, Next read, and Total time.              |
+| 8–16 s  | Live Ollama still of the typed topic                                                         | Type a topic. Find pages.                  | This run uses local Ollama. I type retrieval-augmented generation in Find pages.             |
+| 16–28 s | Live stills of Search, Fetch page, Open Library, the approval card, then Notes and Dashboard | Five MCP chips. Each result stays visible. | Search, Fetch page, Open Library, Notes, and Dashboard follow. I approve the notebook write. |
+| 28–38 s | Live recommendation cards, then Add                                                          | Three pages. Add one.                      | Three recommendation cards appear. I add one page to the library.                            |
+| 38–48 s | Live Prefab dashboard with the next read                                                     | Prefab in the side panel.                  | Prefab paints queued pages, the next read, and the recommendations.                          |
+| 48–54 s | Live read-only Notes refusal                                                                 | Read-only refuses the write.               | A second run in read-only mode refuses the write.                                            |
+| 54–60 s | Closing scene                                                                                | Make time for what matters.                | Find pages, keep every tool result visible. ReadSlot.                                        |
 
 Total: 60 seconds / 1,800 frames at 30 fps.
 
 ## Capture plan and claim checks
 
 Use a clean Chrome profile with a seeded local queue of public Daily Dose of
-Data Science pages. The agent scene is one real local Ollama `llama3.2` request.
-The chain on screen is the live tool loop: **Pages**, then **Next read**, then
-**Total time**, then the final answer and Suggested read. Do not present a
-fixture as live model output.
+Data Science pages. Start the local MCP helper, enable local MCP, and run Find
+pages with local Ollama `llama3.2`. The first run allows writes and approves the
+notebook create. Add one recommended page to the library. The second run turns
+on read-only research and shows the write refusal. Prefab must appear in the
+side panel and mix the next read with recommendations. Do not present a fixture
+as live model output.
+
+Live topic:
+
+`retrieval-augmented generation`
+
+Find pages instruction:
+
+`Find three pages to read about retrieval-augmented generation. Search the web, fetch one public page, look up Open Library, save a research brief of this topic and the three URLs, and show a dashboard that mixes those pages with my queued pages and next read.`
 
 ## Production and handoff checks
 

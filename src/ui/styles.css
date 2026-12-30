@@ -741,6 +741,40 @@ textarea {
 .agent-panel {
   margin-top: 22px;
 }
+.find-pages-panel .source-select input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.find-pages-card {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffef8;
+}
+.find-pages-card strong {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.find-pages-card small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.find-pages-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.find-pages-card .secondary {
+  justify-self: start;
+  margin-top: 4px;
+}
 .agent-chain {
   display: grid;
   gap: 10px;
@@ -787,6 +821,32 @@ textarea {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.agent-approval {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  margin-top: 12px;
+  background: #fffef8;
+  box-shadow: 0 8px 24px rgb(32 59 53 / 12%);
+}
+.agent-approval .primary,
+.agent-approval .text-button {
+  margin-right: 8px;
+}
+.prefab-frame {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.prefab-missing {
+  margin: 12px 0 0;
+  color: var(--muted);
 }
 .agent-recommendation {
   display: grid;

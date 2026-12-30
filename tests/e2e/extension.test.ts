@@ -183,6 +183,11 @@ test("real unpacked extension: first-save permission, switching sites, notes, re
     expect(captured).not.toContain("PRIVATE-FORM-VALUE");
     expect(captured).not.toContain("PRIVATE-TEXTAREA-VALUE");
     await expect(panel.getByLabel("AI model")).toBeVisible();
+    await expect(panel.getByLabel("AI model").locator("option")).toHaveText([
+      "Groq · openai/gpt-oss-20b",
+      "Gemini Flash · gemini-3.8-flash",
+      "Ollama · llama3.2",
+    ]);
     await expect(panel.getByLabel("AI model")).toContainText(
       "Ollama · llama3.2",
     );
@@ -203,6 +208,9 @@ test("real unpacked extension: first-save permission, switching sites, notes, re
     ).toBeVisible();
     await expect(
       panel.getByRole("heading", { name: "Optional local Ollama" }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("heading", { name: "Optional local MCP" }),
     ).toBeVisible();
     await panel
       .getByRole("button", { name: "ReadSlot home", exact: true })

@@ -2,6 +2,11 @@ const toolLabels = {
   list_saved_pages: "Pages",
   choose_next_read: "Next read",
   sum_reading_minutes: "Total time",
+  search_web: "Search",
+  fetch_page: "Fetch page",
+  search_open_library: "Open Library",
+  research_notes: "Notes",
+  show_research_dashboard: "Dashboard",
 } as const;
 
 type ToolName = keyof typeof toolLabels;
@@ -68,15 +73,19 @@ export function recommendedRead(
   return null;
 }
 
+const CHIP_RESULT_CHARS = 4_000;
+
 /** Turn a tool result into a short sentence, or keep a tool error as written. */
 export function describeToolResult(
   tool: string,
   result: string | null,
 ): string {
   if (!result) return "";
+  if (tool === "show_research_dashboard")
+    return truncateChipText(dashboardChipText(result));
   const parsed = parseJson(result);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-    return result;
+    return truncateChipText(result);
   switch (tool) {
     case "list_saved_pages":
       return describeListResult(parsed as ListResult);
@@ -84,8 +93,13 @@ export function describeToolResult(
       return describeChoiceResult(parsed as ChoiceResult);
     case "sum_reading_minutes":
       return describeSumResult(parsed as SumResult);
+    case "search_web":
+    case "fetch_page":
+    case "search_open_library":
+    case "research_notes":
+      return truncateChipText(result);
     default:
-      return result;
+      return truncateChipText(result);
   }
 }
 
@@ -186,6 +200,23 @@ function statusPhrase(status: string): string {
     default:
       return status;
   }
+}
+
+function truncateChipText(text: string): string {
+  if (text.length <= CHIP_RESULT_CHARS) return text;
+  return `${text.slice(0, CHIP_RESULT_CHARS)}\n[Chip text truncated.]`;
+}
+
+function dashboardChipText(result: string): string {
+  const parsed = parseJson(result);
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    !Array.isArray(parsed) &&
+    "$prefab" in parsed
+  )
+    return "";
+  return result;
 }
 
 function parseObject(raw: string | null): Record<string, unknown> | null {

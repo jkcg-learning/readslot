@@ -1,7 +1,7 @@
 # ReadSlot — Local shape and stack recommendation
 
 Status: Local stack approved; Fast Mode requested on 11 December 2026.
-Updated: 11 December 2026.
+Updated: 30 December 2026.
 
 ## Decision context
 
@@ -14,25 +14,29 @@ Groq for optional, user-requested AI. No paid service is approved.
 
 One **Chrome Manifest V3 extension**, with a React side panel and a background
 worker for browser events and reminders. Reading data stays in the current
-Chrome profile. The installed product needs no app server, database process,
-Docker, hosted login page, or website. Node/npm are development tools only.
+Chrome profile. Save, queue, notes, and Ask your library need no helper
+process. Optional Find pages research uses a local Python MCP helper the owner
+starts on `127.0.0.1`. The installed product needs no hosted app server, database
+process, Docker, hosted login page, or website. Node/npm are development tools
+only. Python 3.12+ is required for the MCP helper and its contract tests.
 
 ## Recommended stack
 
-| Concern       | Recommendation                                                                                           | Why it fits ReadSlot                                                       |
-| ------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Language      | TypeScript                                                                                               | Typed UI, browser integration, and persisted records                       |
-| Extension     | WXT with React, targeting Manifest V3                                                                    | Extension packaging, side panel, and background entrypoints                |
-| Visual layer  | CSS with brand tokens and accessible React components                                                    | Readable narrow-panel layouts and a small dependency footprint             |
-| Reading data  | IndexedDB behind a typed local repository                                                                | Queue, source text, notes, topics, summary revisions, and follow-ups       |
-| Settings      | Chrome storage local; do not use storage sync                                                            | Local preferences and reminder delivery markers                            |
-| AI credential | Owner-entered key in Chrome storage session, trusted contexts only                                       | No bundled secret or persistent on-disk key; re-enter after restart/reload |
-| Optional AI   | Native fetch from the trusted extension UI to Groq, Gemini Flash, or local Ollama                        | No hosted proxy; Ollama is an optional local model the owner already runs  |
-| AI response   | Streamed JSON from `openai/gpt-oss-20b`, `gemini-3.8-flash`, or `llama3.2`, schema validation, one retry | Structured draft summaries, topics, and action suggestions                 |
-| Reminders     | Chrome alarms and opt-in notifications                                                                   | Browser-native scheduling with persisted reminder state                    |
-| Local backup  | Versioned JSON export and validated import                                                               | A user-controlled copy of the library, excluding all secrets               |
-| Demo          | Remotion rendered locally; FFmpeg for media checks                                                       | Short animated scenes, real Chrome footage, captions, and MP4              |
-| Verification  | Vitest and Playwright, including a real unpacked-extension journey                                       | Queue logic, storage persistence, AI boundaries, and browser behavior      |
+| Concern       | Recommendation                                                                                                   | Why it fits ReadSlot                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Language      | TypeScript                                                                                                       | Typed UI, browser integration, and persisted records                                                                                 |
+| Extension     | WXT with React, targeting Manifest V3                                                                            | Extension packaging, side panel, and background entrypoints                                                                          |
+| Visual layer  | CSS with brand tokens and accessible React components                                                            | Readable narrow-panel layouts and a small dependency footprint                                                                       |
+| Reading data  | IndexedDB behind a typed local repository                                                                        | Queue, source text, notes, topics, summary revisions, and follow-ups                                                                 |
+| Settings      | Chrome storage local; do not use storage sync                                                                    | Local preferences and reminder delivery markers                                                                                      |
+| AI credential | Owner-entered key in Chrome storage session, trusted contexts only                                               | No bundled secret or persistent on-disk key; re-enter after restart/reload                                                           |
+| Optional AI   | Native fetch from the trusted extension UI to Groq, Gemini Flash, or local Ollama                                | No hosted proxy; Ollama is an optional local model the owner already runs                                                            |
+| Local MCP     | Python FastMCP on `http://127.0.0.1:8765/mcp`, started with `mcp-server/.venv/bin/python -m readslot_mcp.server` | Find pages uses web search, page fetch, Open Library, a JSON notebook, and a Prefab dashboard. Ask your library stays on saved pages |
+| AI response   | Streamed JSON from `openai/gpt-oss-20b`, `gemini-3.8-flash`, or `llama3.2`, schema validation, one retry         | Structured draft summaries, topics, and action suggestions                                                                           |
+| Reminders     | Chrome alarms and opt-in notifications                                                                           | Browser-native scheduling with persisted reminder state                                                                              |
+| Local backup  | Versioned JSON export and validated import                                                                       | A user-controlled copy of the library, excluding all secrets                                                                         |
+| Demo          | Remotion rendered locally; FFmpeg for media checks                                                               | Short animated scenes, real Chrome footage, captions, and MP4                                                                        |
+| Verification  | Vitest, pytest, and Playwright, including a real unpacked-extension journey                                      | Queue logic, storage persistence, AI and MCP boundaries, and browser behavior                                                        |
 
 WXT documents extension and side-panel entrypoints in its
 [entrypoint guide](https://wxt.dev/guide/essentials/entrypoints.html). Check
@@ -114,20 +118,21 @@ under its [published terms](https://www.remotion.dev/docs/license/pricing).
 Gradium voice access/cost remains unknown until the owner supplies the clone or
 usable audio. Do not submit a paid voice job without approval.
 
-No cloud resources, local server, database service, OAuth application, or paid
-plan has been created. Supabase, Cloudflare hosting, and Google sign-in are
-deferred. No Docker setup is needed for this extension-only proposal.
+No cloud resources, hosted server, database service, OAuth application, or paid
+plan has been created. Optional MCP uses a local Python helper on this
+computer. Ollama and MCP both use localhost. Supabase, Cloudflare hosting, and
+Google sign-in are deferred. No Docker setup is needed.
 
 ## Alternatives considered
 
-| Alternative                                     | Decision for this release                                                                                                      |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Supabase accounts, Postgres, and Edge Functions | Defer with cloud storage and account sync; they are unnecessary for the local library.                                         |
-| Local Node proxy and a separate database        | Avoid a second process for the owner's private key and local library; IndexedDB and an explicitly entered session key suffice. |
-| On-device LLM                                   | The owner chose optional Groq; defer model downloads and machine-specific inference setup.                                     |
-| Chrome storage sync                             | Do not use it: the owner asked to keep data local.                                                                             |
-| Hand-written extension bundling                 | Possible; WXT keeps extension entrypoint and packaging work smaller.                                                           |
-| Native desktop app or mobile companion          | Outside the current desktop-Chrome scope.                                                                                      |
+| Alternative                                     | Decision for this release                                                                                                                          |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase accounts, Postgres, and Edge Functions | Defer with cloud storage and account sync; they are unnecessary for the local library.                                                             |
+| Local Node proxy and a separate database        | Keep provider keys and the reading library in Chrome. Optional MCP is a separate Python helper for Find pages internet, notebook, and Prefab work. |
+| On-device LLM                                   | The owner chose optional Groq; defer model downloads and machine-specific inference setup.                                                         |
+| Chrome storage sync                             | Do not use it: the owner asked to keep data local.                                                                                                 |
+| Hand-written extension bundling                 | Possible; WXT keeps extension entrypoint and packaging work smaller.                                                                               |
+| Native desktop app or mobile companion          | Outside the current desktop-Chrome scope.                                                                                                          |
 
 ## Confirmed decisions
 
@@ -138,7 +143,7 @@ Git author identity at the owner's instruction: Jyothish CHANDRASENAN,
 jkcg.learning@gmail.com. Continue in Fast Mode without another Studio checkpoint.
 
 The extension and separate video tooling are implemented. The application gate
-passes lint, strict typecheck, 12 unit tests, build, and the real-browser offline
+passes lint, strict typecheck, 104 unit tests, build, and the real-browser offline
 journey. Video source checks and composition listing pass. Phonon narration
 was generated locally from the owner's Downloads clone. See DELIVERY.md for
 the final media/CI status.

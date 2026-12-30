@@ -14,6 +14,7 @@ export default tseslint.config(
       "artifacts/readslot-*-chrome/**",
       "artifacts/readslot-chrome/**",
       "marketing/**",
+      "mcp-server/.venv/**",
       "test-results/**",
       "playwright-report/**",
     ],

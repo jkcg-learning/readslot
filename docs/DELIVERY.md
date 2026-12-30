@@ -16,6 +16,31 @@ succeeded for `jkcg-learning`.
 Work starts after owner acceptance. Move a card to Done only after default-branch
 CI is green. Production releases and legal review stay human-owned issues.
 
+## Issue #15 — Add Find pages: topic search, three recommendations, and Open Library
+
+Decision: **Do now**. The owner approved the design in
+`docs/superpowers/specs/2026-12-30-readslot-find-pages-design.md` on 30 December 2026.
+Ask your library stays on saved pages and does not call MCP. Find pages is a
+separate box that searches a topic, calls Open Library, recommends pages to
+read, and lets the owner add a link-only item. Wikipedia as a summary chip is
+replaced. Native messaging, paid search, and capturing article text from Add
+to library stay deferred. Do not mark this issue Done until merge and green
+default-branch CI.
+
+## Issue #14 — Connect a local Python MCP server to Ask your library
+
+Decision: **Do now**. The owner approved the design in
+`docs/superpowers/specs/2026-12-29-readslot-mcp-design.md` on 29 December 2026.
+The implementation plan is
+`docs/superpowers/plans/2026-12-29-readslot-mcp.md`.
+The local Python MCP helper still owns web search, page fetch, a JSON research
+notebook, and a Prefab dashboard. After the Find pages redesign, Ask your
+library stays on saved pages. Find pages calls the helper for `search_web`,
+`fetch_page`, `search_open_library`, `research_notes`, and
+`show_research_dashboard`. Research writes need read-only refusal or owner
+approval. Native messaging, backup of research notes, and paid search stay
+deferred.
+
 ## Issue #12 — Add local Ollama to the model list
 
 Decision: **Do now**. The owner asked to add local Ollama to the model list so

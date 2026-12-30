@@ -19,8 +19,9 @@ Requires Node 22.18+ and npm for development; Chrome 116+ to use the extension.
 3. Pin ReadSlot. On a webpage, click its toolbar icon, choose **Save this page**,
    and approve access to that site when Chrome asks.
 
-After loading the built extension, no development server is needed. Save works
-when you switch sites with the panel open; each new site needs your approval.
+After loading the built extension, save, queue, and notes work in Chrome with
+no helper process. Save works when you switch sites with the panel open; each
+new site needs your approval.
 The Save button shows the current site's name. Tab metadata identifies that
 page; article content is read only after you choose Save and grant site access.
 Restricted browser pages cannot be captured; some sites save as links only,
@@ -33,10 +34,24 @@ preserves its extension identity and local library. Settings shows the version.
 ## Everyday flow
 
 - **Now:** choose 5, 10, 20, or 30 minutes and see one explained next read.
-  Ask the reading agent about the local library. It calls `list_saved_pages`,
-  `choose_next_read`, or `sum_reading_minutes`, shows each tool result, and
-  does not change saved pages. After a next-read result, the suggested page
-  appears as a button that opens it in a new tab.
+  Ask your library about saved pages. It calls `list_saved_pages`,
+  `choose_next_read`, or `sum_reading_minutes`, shows each tool result as
+  **Pages**, **Next read**, or **Total time**, and does not change saved pages.
+  It does not call MCP. After a next-read result, the suggested page appears
+  as a button that opens it in a new tab. The loop stops after 12 steps.
+- **Find pages:** a separate box below Ask your library. It stays off until
+  **Enable local MCP** is on. Type a topic and click **Find pages**. The loop
+  may call `search_web`, `fetch_page`, `search_open_library`, `research_notes`,
+  and `show_research_dashboard`. Those chips read **Search**, **Fetch page**,
+  **Open Library**, **Notes**, and **Dashboard**. The instruction is
+  `Find three pages to read about TOPIC. Search the web, fetch one public page, look up Open Library, save a research brief of this topic and the three URLs, and show a dashboard that mixes those pages with my queued pages and next read.`
+  Recommendation cards come from tool-backed HTTPS URLs. **Add to library** is
+  an owner click and saves a link-only item with empty source text. It does
+  not open the page. The Prefab dashboard shows queued count, queued minutes,
+  recommended count, next read, queue table, and recommended titles. If the
+  helper is down, the panel says
+  `Start the local Python MCP server, then ask again.` The loop stops after
+  12 steps.
 - **Library:** search by title, URL, or topic; filter queued, finished, and archived.
 - **Page detail:** edit estimates, deadlines, topics, and reminders; write notes;
   explicitly mark the page read; add a re-read, action, or progress check.
@@ -45,7 +60,7 @@ preserves its extension identity and local library. Settings shows the version.
   generated original plus the final decision. Suggestions schedule nothing until
   you explicitly add the follow-up.
 - **Settings:** export/merge JSON backups and optionally configure Groq, Gemini,
-  or local Ollama.
+  local Ollama, or **Optional local MCP**.
 
 <p>
   <img src="docs/images/now.png" width="220" alt="Now view with one next read for ten minutes">
@@ -68,11 +83,36 @@ Groq, Gemini Flash, and local Ollama are optional. Enter Groq or Gemini keys in 
 Chrome holds them only for the current session. Re-enter after browser restart
 or extension reload. Only requested source text is sent to the selected model.
 Each reply must match the insights JSON schema; one validation retry is allowed.
-No hosted account, database, or sync is required. Local Ollama is optional and
-needs no key. Backups exclude provider keys. Task-level notes stay in [docs/EVAL.md](docs/EVAL.md).
+No hosted account, database, telemetry, or sync is required. Local Ollama is
+optional and needs no key. Ollama and MCP both use localhost. Backups exclude
+provider keys. Task-level notes stay in [docs/EVAL.md](docs/EVAL.md).
 Local setup notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Delivery and
 release records are in [docs/DELIVERY.md](docs/DELIVERY.md) and
 [docs/RELEASE.md](docs/RELEASE.md).
+
+## Optional local MCP
+
+Find pages can call a local Python helper for web search, page fetch, Open
+Library, a JSON research notebook, and a Prefab dashboard. Ask your library
+stays on saved pages and does not call MCP. Chrome still keeps the reading
+library, session keys, and approval UI. Provider keys stay in Chrome session
+storage and are not sent to Python.
+
+1. Run `npm run setup:mcp` from this folder.
+2. Start the helper from the repository root:
+   `mcp-server/.venv/bin/python -m readslot_mcp.server`.
+   Add `--read-only` to refuse notebook writes for that process.
+3. In Settings, open **Optional local MCP**, choose **Enable local MCP**, and
+   grant localhost access when Chrome asks. Choose **Disable local MCP** to
+   turn Find pages off again.
+4. Leave **Read-only research** off to allow writes. After enable, writes are
+   allowed unless that switch is on. Each write waits for **Approve** or
+   **Refuse**.
+
+The helper listens on `http://127.0.0.1:8765/mcp` and binds `127.0.0.1` only.
+Saved briefs live in `.local/readslot-mcp/research-briefs.json`. If the helper
+is stopped, Find pages says `Start the local Python MCP server, then ask again.`
+Save, queue, notes, and Ask your library still work without it.
 
 ## Two-model baseline
 
@@ -96,24 +136,26 @@ or deleting its profile data. The local store is not an encrypted vault.
 
 ## Commands
 
-| Command                                                                         | Purpose                                                   |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `npm run dev`                                                                   | WXT development build with a separate browser profile     |
-| `npm run build`                                                                 | Produce `.output/chrome-mv3`                              |
-| `npm run zip`                                                                   | Package the unpacked extension                            |
-| `npm run lint`                                                                  | ESLint, exported API documentation, and formatting checks |
-| `npm run typecheck`                                                             | Generate WXT types and run strict TypeScript              |
-| `npm test`                                                                      | Deterministic domain, storage, and AI-boundary tests      |
-| `npm run eval:baseline`                                                         | Live Groq + Gemini Flash baseline; writes `docs/EVAL.md`  |
-| `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium` | Install the project-local browser                         |
-| `npm run test:e2e`                                                              | Run an isolated unpacked-extension journey                |
-| `npm run check`                                                                 | Run the complete application quality gate                 |
-| `npm run demo:capture`                                                          | Record synthetic demo flows in a separate profile         |
-| `npm run demo:live`                                                             | Record one live Groq stream into README stills            |
-| `npm run demo:agent`                                                            | Record one live Groq reading-agent run                    |
-| `npm run demo:package-live`                                                     | Turn that recording into the landscape MP4                |
-| `npm run video:setup`                                                           | Install pinned video dependencies                         |
-| `npm run video:render`                                                          | Export the 60-second `ReadSlotDemo` MP4                   |
+| Command                                                                         | Purpose                                                     |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `npm run dev`                                                                   | WXT development build with a separate browser profile       |
+| `npm run build`                                                                 | Produce `.output/chrome-mv3`                                |
+| `npm run zip`                                                                   | Package the unpacked extension                              |
+| `npm run lint`                                                                  | ESLint, exported API documentation, and formatting checks   |
+| `npm run typecheck`                                                             | Generate WXT types and run strict TypeScript                |
+| `npm test`                                                                      | Deterministic domain, storage, and AI-boundary tests        |
+| `npm run setup:mcp`                                                             | Create `mcp-server/.venv` and install from the MCP lockfile |
+| `npm run test:mcp`                                                              | Run the Python MCP contract tests                           |
+| `npm run eval:baseline`                                                         | Live Groq + Gemini Flash baseline; writes `docs/EVAL.md`    |
+| `PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install chromium` | Install the project-local browser                           |
+| `npm run test:e2e`                                                              | Run an isolated unpacked-extension journey                  |
+| `npm run check`                                                                 | Lint, typecheck, unit, MCP, build, and e2e gates            |
+| `npm run demo:capture`                                                          | Record synthetic demo flows in a separate profile           |
+| `npm run demo:live`                                                             | Record one live Groq stream into README stills              |
+| `npm run demo:agent`                                                            | Record one live Groq reading-agent run                      |
+| `npm run demo:package-live`                                                     | Turn that recording into the landscape MP4                  |
+| `npm run video:setup`                                                           | Install pinned video dependencies                           |
+| `npm run video:render`                                                          | Export the 60-second `ReadSlotDemo` MP4                     |
 
 The E2E harness uses the production manifest in an isolated profile, starting
 without site grants. It verifies the first Save request and user gesture, then
@@ -131,15 +173,17 @@ only.
 
 One application, one local IndexedDB snapshot updated transactionally. Pure
 domain rules live under `src/domain`; browser, storage, and AI adapters point
-inward; React binds them in `src/ui`. See [architecture](docs/ARCHITECTURE.md),
+inward; React binds them in `src/ui`. Optional Find pages research uses the
+local Python helper in `mcp-server/`. See [architecture](docs/ARCHITECTURE.md),
 [product scope](docs/PRODUCT.md), and [initial decision](docs/adr/0001-initial-architecture-and-stack.md).
 
 The 60-second demo is a Remotion film with local Phonon narration in the owner's
-voice. It first recaps save, next read, and approved summaries, then shows one
-live local Ollama reading-agent run: Query 1 Pages, Query 2 Next read, Query 3
-Total time, the final answer, and the Suggested read button that opens the page.
-The Remotion source stays in the local `marketing/` folder and is not part of
-the repository.
+voice. The packaged film recaps Session 3 Ask your library, then shows one live
+local Ollama Find pages run: the typed topic, Search, Fetch page, Open Library,
+Notes, and Dashboard, the notebook approval card, three recommendation cards,
+Add to library, Prefab with the next read in the side panel, and the read-only
+write refusal. The Remotion
+source stays in the local `marketing/` folder and is not part of the repository.
 
 A shorter silent recording of that same Groq request is also here:
 [readslot-live-stream.mp4](artifacts/readslot-live-stream.mp4), with

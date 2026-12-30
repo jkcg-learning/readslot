@@ -31,10 +31,17 @@ import { generateInsights, type InsightProvider } from "../ai/insights";
 import { OLLAMA_ORIGIN } from "../ai/ollama";
 import { runReadingAgent, type AgentTraceStep } from "../ai/agent";
 import {
+  MCP_ORIGIN,
+  mcpUnavailableMessage,
+  type ResearchMode,
+} from "../ai/mcp";
+import {
   describeToolCall,
   describeToolResult,
   recommendedRead,
 } from "./agent-display";
+import { PrefabHost } from "./PrefabHost";
+import { findPagesOffer, type PageRecommendation } from "./recommendations";
 
 type Save = (update: (library: Library) => void) => Promise<void>;
 type IconName =
@@ -453,9 +460,11 @@ export function App() {
               <span>finished</span>
             </div>
           </div>
-          <ReadingAgent
+          <ResearchPanels
             library={library}
+            save={save}
             onError={(failure) => setError(message(failure))}
+            onNotice={setNotice}
           />
           <FollowupList
             library={library}
@@ -1231,25 +1240,90 @@ function SummaryCard({
   );
 }
 
+function ResearchPanels({
+  library,
+  save,
+  onError,
+  onNotice,
+}: {
+  library: Library;
+  save: Save;
+  onError: (failure: unknown) => void;
+  onNotice: (text: string) => void;
+}) {
+  const [provider, setProvider] = useState<InsightProvider>("groq");
+  const [mcpEnabled, setMcpEnabled] = useState(false);
+  useEffect(() => {
+    void browser.storage.local
+      .get(["aiProvider", "mcpEnabled"])
+      .then((value) => {
+        if (isInsightProvider(value.aiProvider)) setProvider(value.aiProvider);
+        setMcpEnabled(value.mcpEnabled === true);
+      });
+  }, []);
+  return (
+    <>
+      <ReadingAgent
+        library={library}
+        provider={provider}
+        onProvider={setProvider}
+        onError={onError}
+      />
+      <FindPages
+        library={library}
+        save={save}
+        provider={provider}
+        onProvider={setProvider}
+        mcpEnabled={mcpEnabled}
+        onError={onError}
+        onNotice={onNotice}
+      />
+    </>
+  );
+}
+
+function AgentModelSelect({
+  provider,
+  onProvider,
+  label,
+}: {
+  provider: InsightProvider;
+  onProvider: (provider: InsightProvider) => void;
+  label: string;
+}) {
+  return (
+    <label className="source-select">
+      Model for this question
+      <select
+        aria-label={label}
+        value={provider}
+        onChange={(event) => onProvider(event.target.value as InsightProvider)}
+      >
+        <option value="groq">Groq · openai/gpt-oss-20b</option>
+        <option value="gemini">Gemini Flash · gemini-3.8-flash</option>
+        <option value="ollama">Ollama · llama3.2</option>
+      </select>
+    </label>
+  );
+}
+
 function ReadingAgent({
   library,
+  provider,
+  onProvider,
   onError,
 }: {
   library: Library;
+  provider: InsightProvider;
+  onProvider: (provider: InsightProvider) => void;
   onError: (failure: unknown) => void;
 }) {
   const [question, setQuestion] = useState(
     "List my queued pages, how many queued minutes are in my library, and what should I read next if I have 10 minutes?",
   );
-  const [provider, setProvider] = useState<InsightProvider>("groq");
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<AgentTraceStep[]>([]);
   const [answer, setAnswer] = useState("");
-  useEffect(() => {
-    void browser.storage.local.get("aiProvider").then((value) => {
-      if (isInsightProvider(value.aiProvider)) setProvider(value.aiProvider);
-    });
-  }, []);
   async function ask() {
     setBusy(true);
     setSteps([]);
@@ -1300,20 +1374,11 @@ function ReadingAgent({
         The agent looks up this local library with tools. It does not change
         saved pages.
       </p>
-      <label className="source-select">
-        Model for this question
-        <select
-          aria-label="Agent model"
-          value={provider}
-          onChange={(event) =>
-            setProvider(event.target.value as InsightProvider)
-          }
-        >
-          <option value="groq">Groq · openai/gpt-oss-20b</option>
-          <option value="gemini">Gemini Flash · gemini-3.8-flash</option>
-          <option value="ollama">Ollama · llama3.2</option>
-        </select>
-      </label>
+      <AgentModelSelect
+        provider={provider}
+        onProvider={onProvider}
+        label="Agent model"
+      />
       <textarea
         aria-label="Agent question"
         rows={3}
@@ -1369,6 +1434,245 @@ function ReadingAgent({
       )}
     </section>
   );
+}
+
+function FindPages({
+  library,
+  save,
+  provider,
+  onProvider,
+  mcpEnabled,
+  onError,
+  onNotice,
+}: {
+  library: Library;
+  save: Save;
+  provider: InsightProvider;
+  onProvider: (provider: InsightProvider) => void;
+  mcpEnabled: boolean;
+  onError: (failure: unknown) => void;
+  onNotice: (text: string) => void;
+}) {
+  const [topic, setTopic] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState<AgentTraceStep[]>([]);
+  const [answer, setAnswer] = useState("");
+  const [prefab, setPrefab] = useState<unknown>(null);
+  const [approval, setApproval] = useState<{
+    tool: string;
+    action: string;
+    key: string;
+  } | null>(null);
+  const pendingWrite = useRef<((allowed: boolean) => void) | null>(null);
+  const approvalCard = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    return () => {
+      pendingWrite.current?.(false);
+      pendingWrite.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (!approval) return;
+    approvalCard.current?.scrollIntoView({ block: "nearest" });
+  }, [approval]);
+  function decideWrite(allowed: boolean) {
+    pendingWrite.current?.(allowed);
+    pendingWrite.current = null;
+    setApproval(null);
+  }
+  function waitForWriteApproval(pending: {
+    tool: string;
+    argumentsJson: string;
+  }) {
+    return new Promise<boolean>((resolve) => {
+      pendingWrite.current = resolve;
+      setApproval({
+        tool: pending.tool,
+        action: readWriteField(pending.argumentsJson, "action"),
+        key: readWriteField(pending.argumentsJson, "key"),
+      });
+    });
+  }
+  async function findPages() {
+    const typed = topic.trim();
+    if (!typed) return;
+    setBusy(true);
+    setSteps([]);
+    setAnswer("");
+    setPrefab(null);
+    setApproval(null);
+    try {
+      const stored = await browser.storage.session.get([
+        "groqKey",
+        "geminiKey",
+      ]);
+      const groqKey = typeof stored.groqKey === "string" ? stored.groqKey : "";
+      const geminiKey =
+        typeof stored.geminiKey === "string" ? stored.geminiKey : "";
+      const selected = resolveProvider(provider, groqKey, geminiKey);
+      const key = selected === "gemini" ? geminiKey : groqKey;
+      if (selected !== "ollama" && !key)
+        throw new Error(
+          "Add a Groq or Gemini key in Settings for this browser session.",
+        );
+      if (
+        !(await browser.permissions.contains({
+          origins: [providerOrigin(selected)],
+        }))
+      )
+        throw new Error(providerAccessError(selected));
+      const mcpSettings = await browser.storage.local.get("mcpReadOnly");
+      const researchMode: ResearchMode =
+        mcpSettings.mcpReadOnly === true ? "readonly" : "write";
+      await ensureMcpOrigin();
+      const result = await runReadingAgent({
+        provider: selected,
+        key,
+        question: findPagesQuestion(typed),
+        library,
+        mode: "find_pages",
+        mcpEnabled: true,
+        researchMode,
+        onStep: setSteps,
+        onPrefab: setPrefab,
+        approveWrite:
+          researchMode === "write" ? waitForWriteApproval : undefined,
+      });
+      setAnswer(result.answer);
+      setSteps(result.steps);
+    } catch (failure) {
+      onError(panelAskError(failure));
+    } finally {
+      pendingWrite.current?.(false);
+      pendingWrite.current = null;
+      setApproval(null);
+      setBusy(false);
+    }
+  }
+  async function addRecommendation(page: PageRecommendation) {
+    try {
+      await save((data) => {
+        addCapture(data, {
+          url: page.url,
+          title: page.title,
+          sourceText: "",
+        });
+      });
+      onNotice(
+        "Link saved. Add source text or notes if the page could not be captured.",
+      );
+    } catch (failure) {
+      onError(failure);
+    }
+  }
+  const offer = findPagesOffer(steps, busy);
+  const recommendations = offer.pages;
+  return (
+    <section className="agent-panel find-pages-panel" aria-label="Find pages">
+      <div className="section-heading">
+        <h2>Find pages</h2>
+        <span className="pill">OPTIONAL AI</span>
+      </div>
+      <p className="field-help">
+        Type a topic. Find pages searches the web, looks up Open Library, and
+        recommends pages to read. Enable local MCP first.
+      </p>
+      <AgentModelSelect
+        provider={provider}
+        onProvider={onProvider}
+        label="Find pages model"
+      />
+      <label className="source-select">
+        Topic
+        <input
+          aria-label="Find pages topic"
+          value={topic}
+          maxLength={200}
+          placeholder="retrieval-augmented generation"
+          disabled={!mcpEnabled || busy}
+          onChange={(event) => setTopic(event.target.value)}
+        />
+      </label>
+      <button
+        className="primary"
+        disabled={busy || !mcpEnabled || !topic.trim()}
+        onClick={() => void findPages()}
+      >
+        {busy ? "Working…" : "Find pages"}
+      </button>
+      {approval && (
+        <section
+          ref={approvalCard}
+          className="settings-card agent-approval"
+          aria-label="Research write approval"
+        >
+          <h2>Approve research write</h2>
+          <p>Tool: {approval.tool}</p>
+          <p>Action: {approval.action || "unknown"}</p>
+          <p>Key: {approval.key || "none"}</p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => decideWrite(true)}
+          >
+            Approve
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => decideWrite(false)}
+          >
+            Refuse
+          </button>
+        </section>
+      )}
+      {steps.length > 0 && (
+        <ol className="agent-chain">
+          {steps.map((step) => (
+            <li className="agent-step" key={step.query}>
+              <strong>Query {step.query}</strong>
+              <span>{step.thought}</span>
+              {step.tool && (
+                <ToolCall
+                  tool={step.tool}
+                  argumentsJson={step.argumentsJson}
+                  result={step.result}
+                />
+              )}
+              {step.answer && <p>{step.answer}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {answer && (
+        <p className="callout" role="status">
+          {answer}
+        </p>
+      )}
+      {offer.fewerThanThree ? (
+        <p className="field-help">Fewer than three pages were found.</p>
+      ) : null}
+      {recommendations.map((page) => (
+        <article className="find-pages-card" key={page.url}>
+          <strong>{page.title}</strong>
+          <small>{host(page.url)}</small>
+          <p>{page.reason}</p>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => void addRecommendation(page)}
+          >
+            Add to library
+          </button>
+        </article>
+      ))}
+      {prefab != null && <PrefabHost prefab={prefab} />}
+    </section>
+  );
+}
+
+function findPagesQuestion(topic: string) {
+  return `Find three pages to read about ${topic}. Search the web, fetch one public page, look up Open Library, save a research brief of this topic and the three URLs, and show a dashboard that mixes those pages with my queued pages and next read.`;
 }
 
 function ToolCall({
@@ -1506,6 +1810,8 @@ function Settings({
   const [configured, setConfigured] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [ollamaEnabled, setOllamaEnabled] = useState(false);
+  const [mcpEnabled, setMcpEnabled] = useState(false);
+  const [mcpReadOnly, setMcpReadOnly] = useState(false);
   const [notification, setNotification] = useState("");
   const [backup, setBackup] = useState<Library | null>(null);
   const [lastExport, setLastExport] = useState("");
@@ -1519,6 +1825,12 @@ function Settings({
     void browser.permissions
       .contains({ origins: [OLLAMA_ORIGIN] })
       .then(setOllamaEnabled);
+    void browser.storage.local
+      .get(["mcpEnabled", "mcpReadOnly"])
+      .then((value) => {
+        setMcpEnabled(value.mcpEnabled === true);
+        setMcpReadOnly(value.mcpReadOnly === true);
+      });
     void browser.notifications.getPermissionLevel().then(setNotification);
     void browser.storage.local
       .get("lastExportAt")
@@ -1747,6 +2059,82 @@ function Settings({
         </button>
       </section>
       <section className="settings-card">
+        <h2>Optional local MCP</h2>
+        <span className={`pill ${mcpEnabled ? "green" : ""}`}>
+          {mcpEnabled ? "Local MCP enabled" : "Not configured"}
+        </span>
+        <p>
+          The local Python MCP server can search the web, fetch a public page,
+          look up Open Library, keep a research notebook, and show a dashboard.
+          Chrome keeps the reading library and session keys.
+        </p>
+        <p className="field-help">
+          From the repository root, start the server with
+          mcp-server/.venv/bin/python -m readslot_mcp.server. ReadSlot calls
+          http://127.0.0.1:8765 only after you enable access and ask a question.
+        </p>
+        {mcpEnabled ? (
+          <button
+            type="button"
+            className="text-button danger"
+            onClick={() =>
+              void browser.storage.local
+                .set({ mcpEnabled: false })
+                .then(() => {
+                  setMcpEnabled(false);
+                  onNotice(
+                    "Local MCP is off. Find pages stays disabled until you enable it again.",
+                  );
+                })
+                .catch(onError)
+            }
+          >
+            Disable local MCP
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              void browser.permissions
+                .request({ origins: [MCP_ORIGIN] })
+                .then(async (granted) => {
+                  if (!granted)
+                    throw new Error(
+                      "Local MCP access was not enabled. Local reading features still work.",
+                    );
+                  await browser.storage.local.set({ mcpEnabled: true });
+                  setMcpEnabled(true);
+                  onNotice(
+                    "Local MCP is ready for questions you choose. Start the Python server before asking.",
+                  );
+                })
+                .catch(onError)
+            }
+          >
+            Enable local MCP
+          </button>
+        )}
+        <label className="check-label">
+          <input
+            type="checkbox"
+            checked={mcpReadOnly}
+            onChange={(event) => {
+              const next = event.target.checked;
+              setMcpReadOnly(next);
+              void browser.storage.local
+                .set({ mcpReadOnly: next })
+                .catch(onError);
+            }}
+          />
+          Read-only research
+        </label>
+        <p className="field-help">
+          After Enable local MCP, research writes are allowed unless this switch
+          is on. Writes still wait for Approve or Refuse.
+        </p>
+      </section>
+      <section className="settings-card">
         <h2>A copy you can keep</h2>
         <p>
           Your library lives in this Chrome profile. Export a backup before
@@ -1865,6 +2253,35 @@ function providerOrigin(provider: InsightProvider) {
       const exhaustive: never = provider;
       throw new Error(`Unsupported provider: ${String(exhaustive)}`);
     }
+  }
+}
+
+async function ensureMcpOrigin() {
+  if (await browser.permissions.contains({ origins: [MCP_ORIGIN] })) return;
+  const granted = await browser.permissions.request({
+    origins: [MCP_ORIGIN],
+  });
+  if (!granted) throw new Error("Enable local MCP access in Settings first.");
+}
+
+function panelAskError(failure: unknown) {
+  if (
+    failure instanceof Error &&
+    failure.message.includes("The local Python MCP server is not running")
+  )
+    return new Error(mcpUnavailableMessage());
+  return failure;
+}
+
+function readWriteField(argumentsJson: string, field: "action" | "key") {
+  try {
+    const parsed: unknown = JSON.parse(argumentsJson);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      return "";
+    const value = (parsed as Record<string, unknown>)[field];
+    return typeof value === "string" ? value : "";
+  } catch {
+    return "";
   }
 }
 

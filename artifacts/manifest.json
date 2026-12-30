@@ -16,20 +16,20 @@
   },
   "files": {
     "readslot-demo.mp4": {
-      "bytes": 2585972,
-      "sha256": "ebba07d8460611050d38ce97caf938025a8b48c6b739977e2dca60aca73c1a27"
+      "bytes": 2539070,
+      "sha256": "c63225503bea5cb2727f7e6bc08258e1dc113a90df6d58bc33b293347acd584b"
     },
     "readslot-demo.srt": {
-      "bytes": 1233,
-      "sha256": "5e64d0ab04c1e1b1217414c45b158c2fc8b835f1a6354f4daa46ccf321235663"
+      "bytes": 856,
+      "sha256": "811dc50420220f58f262a59b638c09a1f7ff01cd9b786c63ed98125c66697315"
     },
     "readslot-poster.png": {
-      "bytes": 383180,
-      "sha256": "5001f76b12c388650d323bae7d2fbee33574c051f0612e4bcc68545f5b8b831a"
+      "bytes": 275915,
+      "sha256": "e0ecc2739ec5f972c8c553ba3ef5ee51e864ceb030dd425ad118dc81f75b8eab"
     },
     "readslot-0.1.2-chrome.zip": {
-      "bytes": 141789,
-      "sha256": "d1cb7e05fcc64f02fbc7126fbc302e86484cd02f9a368847ef816a0314d1f415"
+      "bytes": 2012490,
+      "sha256": "b9984b8655f587d886974dc9a624f7cbf63f6a4f518bc626146b90e2b9bd2098"
     }
   }
 }

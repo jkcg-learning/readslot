@@ -1,7 +1,7 @@
 # ReadSlot — Product specification
 
 Status: Gate 1 approved; revised by the owner to local desktop Chrome with optional Groq on 11 December 2026.
-Updated: 11 December 2026.
+Updated: 30 December 2026.
 
 ## Purpose
 
@@ -15,25 +15,25 @@ time available, rather than growing a bookmark collection.
 
 ## Confirmed decisions
 
-| Area              | Owner's decision                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Audience          | One owner; personal use initially                                                                                                    |
-| First browser     | Chrome                                                                                                                               |
-| Devices           | Desktop Chrome, one local browser profile for now; phone/tablet deferred                                                             |
-| Scheduling        | Due dates and a clear next-up recommendation (model C)                                                                               |
-| Capture           | Explicitly save the current page with title, URL, and favicon                                                                        |
-| Organization      | Manual topics and AI suggestions the owner confirms                                                                                  |
-| Reading knowledge | Local notes and review history; optional Groq, Gemini Flash, or local Ollama summaries on explicit request; approve, edit, or reject |
-| Follow-ups        | Re-read reminders, action items, and later progress checks                                                                           |
-| Identity          | Sign-in deferred with account sync                                                                                                   |
-| Data              | Keep the reading list, captured text, notes, summaries, and review history on this computer                                          |
-| External AI       | Groq is allowed only when the owner explicitly requests AI; the selected source text is sent to Groq                                 |
-| Cost              | Aim for free tiers; obtain approval before any paid service                                                                          |
-| Distribution      | Personal initially; source stays private                                                                                             |
-| Brand             | ReadSlot; visual identity delegated to us                                                                                            |
-| Demo              | 60-second hybrid of Remotion and actual product recording                                                                            |
-| Narration         | Owner's existing Gradium voice clone; owner will provide it later                                                                    |
-| Workflow          | Genesis Studio Mode with product and architecture checkpoints                                                                        |
+| Area              | Owner's decision                                                                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Audience          | One owner; personal use initially                                                                                                                                                                     |
+| First browser     | Chrome                                                                                                                                                                                                |
+| Devices           | Desktop Chrome, one local browser profile for now; phone/tablet deferred                                                                                                                              |
+| Scheduling        | Due dates and a clear next-up recommendation (model C)                                                                                                                                                |
+| Capture           | Explicitly save the current page with title, URL, and favicon                                                                                                                                         |
+| Organization      | Manual topics and AI suggestions the owner confirms                                                                                                                                                   |
+| Reading knowledge | Local notes and review history; optional Groq, Gemini Flash, or local Ollama summaries on explicit request; approve, edit, or reject                                                                  |
+| Follow-ups        | Re-read reminders, action items, and later progress checks                                                                                                                                            |
+| Identity          | Sign-in deferred with account sync                                                                                                                                                                    |
+| Data              | Keep the reading list, captured text, notes, summaries, and review history on this computer                                                                                                           |
+| External AI       | Groq, Gemini Flash, or local Ollama is allowed only when the owner explicitly requests AI; selected source text goes to that provider. Find pages research queries go through the local Python helper |
+| Cost              | Aim for free tiers; obtain approval before any paid service                                                                                                                                           |
+| Distribution      | Personal initially; source stays private                                                                                                                                                              |
+| Brand             | ReadSlot; visual identity delegated to us                                                                                                                                                             |
+| Demo              | 60-second hybrid of Remotion and actual product recording                                                                                                                                             |
+| Narration         | Owner's existing Gradium voice clone; owner will provide it later                                                                                                                                     |
+| Workflow          | Genesis Studio Mode with product and architecture checkpoints                                                                                                                                         |
 
 ## Product decisions, including the local-only scope update
 
@@ -57,6 +57,10 @@ time available, rather than growing a bookmark collection.
 - Make Groq optional. The local stack recommendation uses the owner's own key,
   entered in extension settings and held for the current browser session. Keep
   notes, organization, reading selection, and reminders usable without a key.
+- Keep save, queue, notes, and Ask your library usable in Chrome with no helper
+  process. Optional Find pages research needs the local Python helper the owner
+  starts. Ollama and MCP both use localhost. Provider keys stay in Chrome
+  session storage.
 
 ## Primary persona and journeys
 
@@ -81,10 +85,26 @@ the article. Duplicate saves reveal the existing item and keep its notes.
 ### Decide and read
 
 1. Open Now to see a single recommendation, its deadline, estimate, and reason.
-   Optionally ask the reading agent about the local library. It must use the
-   saved-page tools, show each tool result, and leave the library unchanged.
-   After a next-read result, show the recommended saved page as a button that
-   opens that page in a new tab.
+   Optionally use Ask your library about saved pages. It must use
+   `list_saved_pages`, `choose_next_read`, and `sum_reading_minutes`, show each
+   tool result as **Pages**, **Next read**, or **Total time**, and leave the
+   library unchanged. It does not call MCP. After a next-read result, show the
+   recommended saved page as a button that opens that page in a new tab. The
+   loop stops after 12 steps.
+   Optionally use Find pages, a separate box below Ask. It stays off until
+   **Enable local MCP** is on. Type a topic and click **Find pages**. The loop
+   may call `search_web`, `fetch_page`, `search_open_library`, `research_notes`,
+   and `show_research_dashboard`. Those chips read **Search**, **Fetch page**,
+   **Open Library**, **Notes**, and **Dashboard**. The instruction is
+   `Find three pages to read about TOPIC. Search the web, fetch one public page, look up Open Library, save a research brief of this topic and the three URLs, and show a dashboard that mixes those pages with my queued pages and next read.`
+   Recommendation cards come from tool-backed HTTPS URLs. **Add to library** is
+   an owner click and saves a link-only item with empty source text. It does
+   not open the page. The Prefab dashboard shows queued count, queued minutes,
+   recommended count, next read, queue table, and recommended titles. Research
+   writes wait for Approve / Refuse unless **Read-only research** is on. If the
+   helper is down, the panel says
+   `Start the local Python MCP server, then ask again.` The loop stops after
+   12 steps.
 2. Overdue and soonest-due unread items normally come first. Use save order to
    break ties; undated Inbox items follow dated items.
 3. If minutes available now is supplied, recommend the earliest-due item that
@@ -130,19 +150,19 @@ the article. Duplicate saves reveal the existing item and keep its notes.
 
 ## Strict MVP scope matrix
 
-| Area              | v0.1 must-have                                                                        | Explicit non-goal                                                                                      | Future evolution seam                       |
-| ----------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| Desktop           | Chrome side panel, explicit page capture, open original page                          | Other browsers, automatic browsing surveillance                                                        | Browser adapters                            |
-| Phone/tablet      | None in v0.1; deferred by the owner                                                   | Mobile web companion, native apps, mobile share targets                                                | Reuse domain contracts in a later companion |
-| Reading selection | Due dates, editable estimates, one explained next item, optional minutes available    | Calendar booking, mandatory daily quota, Pomodoro engine, site blocking                                | Calendar and focus tools                    |
-| Library           | Inbox, search by title/URL/topic, topic groups, archive/delete, duplicate handling    | Social discovery, feeds, bulk bookmark imports                                                         | Additional library integrations             |
-| Content           | Best-effort readable text from explicitly saved desktop pages; pasted text fallback   | Guaranteed extraction from every site, paywall bypass, OCR, PDF/video transcription                    | Additional extractors                       |
-| Knowledge         | Editable local notes, optional Groq drafts, approve/edit/reject, local review history | Automatic AI calls, autonomous approval, open-ended chatbot, external AI actions                       | Knowledge search and richer review          |
-| Follow-up         | Re-read dates, basic action items, progress checks, snooze/complete                   | Project management boards, autonomous recurring task creation                                          | Recurring review rules                      |
-| Reminders         | Opt-in Chrome notifications and a side-panel due/overdue list                         | Mobile notifications, email/SMS delivery, exact delivery guarantees                                    | Additional delivery channels                |
-| Local data        | Indexed local storage, offline edits, versioned JSON backup export/import             | Account sign-in, cloud database, Chrome storage sync, cross-computer sync, end-to-end encryption claim | Optional account and sync later             |
-| Distribution      | Personal unpacked Chrome install on this computer                                     | Hosted service, standalone web app, Chrome Web Store release, and YouTube upload                       | Publication checklists and later companion  |
-| Demo              | Working capture plus Remotion intro/outro, approved voice, captions, final MP4        | Simulated features presented as working, paid asset generation without approval                        | Other video formats                         |
+| Area              | v0.1 must-have                                                                                                                                                      | Explicit non-goal                                                                                      | Future evolution seam                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Desktop           | Chrome side panel, explicit page capture, open original page                                                                                                        | Other browsers, automatic browsing surveillance                                                        | Browser adapters                            |
+| Phone/tablet      | None in v0.1; deferred by the owner                                                                                                                                 | Mobile web companion, native apps, mobile share targets                                                | Reuse domain contracts in a later companion |
+| Reading selection | Due dates, editable estimates, one explained next item, optional minutes available                                                                                  | Calendar booking, mandatory daily quota, Pomodoro engine, site blocking                                | Calendar and focus tools                    |
+| Library           | Inbox, search by title/URL/topic, topic groups, archive/delete, duplicate handling                                                                                  | Social discovery, feeds, bulk bookmark imports                                                         | Additional library integrations             |
+| Content           | Best-effort readable text from explicitly saved desktop pages; pasted text fallback                                                                                 | Guaranteed extraction from every site, paywall bypass, OCR, PDF/video transcription                    | Additional extractors                       |
+| Knowledge         | Editable local notes, optional Groq drafts, approve/edit/reject, local review history, Ask your library on saved pages, Find pages with optional local MCP research | Automatic AI calls, autonomous approval, hosted chatbot, unapproved research writes                    | Knowledge search and richer review          |
+| Follow-up         | Re-read dates, basic action items, progress checks, snooze/complete                                                                                                 | Project management boards, autonomous recurring task creation                                          | Recurring review rules                      |
+| Reminders         | Opt-in Chrome notifications and a side-panel due/overdue list                                                                                                       | Mobile notifications, email/SMS delivery, exact delivery guarantees                                    | Additional delivery channels                |
+| Local data        | Indexed local storage, offline edits, versioned JSON backup export/import                                                                                           | Account sign-in, cloud database, Chrome storage sync, cross-computer sync, end-to-end encryption claim | Optional account and sync later             |
+| Distribution      | Personal unpacked Chrome install on this computer                                                                                                                   | Hosted service, standalone web app, Chrome Web Store release, and YouTube upload                       | Publication checklists and later companion  |
+| Demo              | Working capture plus Remotion intro/outro, approved voice, captions, final MP4                                                                                      | Simulated features presented as working, paid asset generation without approval                        | Other video formats                         |
 
 ## UX states and accessibility
 
@@ -167,20 +187,27 @@ the article. Duplicate saves reveal the existing item and keep its notes.
 
 ## Content, privacy, and cost expectations
 
-ReadSlot acts only on pages the owner saves or explicitly supplies. Saved metadata,
-bounded extracted plain text, notes, deadlines, topics, summaries, review history,
-and follow-ups stay in this extension installation's local browser storage.
-There is no app account, cloud database, analytics upload, or cross-device sync.
-Do not use Chrome storage sync. Do not collect browsing history, passwords,
-form values, or entire webpage HTML.
+Save, queue, notes, and review use pages the owner saves or explicitly supplies.
+When local MCP is enabled, Find pages may also search the public web, fetch a
+public page, and look up Open Library through the Python helper. Ask your
+library stays on saved pages. Saved metadata, bounded extracted plain text,
+notes, deadlines, topics, summaries, review history, and follow-ups stay in
+this extension installation's local browser storage.
+There is no app account, cloud database, analytics upload, telemetry, or
+cross-device sync. Do not use Chrome storage sync. Do not collect browsing
+history, passwords, form values, or entire webpage HTML. Optional MCP research
+keeps briefs in `.local/readslot-mcp/research-briefs.json` on this computer.
+The Python helper never receives provider keys.
 
-Only requested AI actions send the relevant text to Groq. Source text is data;
-embedded page instructions cannot create reminders, change settings, or approve
-summaries. No developer/provider secret may ship in the extension package. If
-the proposed direct-Groq stack is approved, the owner supplies their own key at
-runtime. Keep it in trusted extension session storage, never in page scripts,
-logs, exports, or demo captures. Re-enter it after Chrome restarts or the
-extension reloads. This is a personal-use integration, not a shared API service.
+Only requested AI actions send the relevant text to the selected provider:
+Groq, Gemini Flash, or local Ollama. When MCP is enabled, Find pages research
+queries go through the local Python helper. Source text is data; embedded page
+instructions cannot create reminders, change settings, or approve summaries.
+No developer/provider secret may ship in the extension package. The owner
+supplies their own Groq or Gemini key at runtime. Keep it in trusted extension
+session storage, never in page scripts, logs, exports, demo captures, or the
+Python helper. Re-enter it after Chrome restarts or the extension reloads.
+This is a personal-use integration, not a shared API service.
 
 Offline availability covers saved queue data and notes, not a promise to reproduce
 every original webpage. Data belongs to this extension installation and Chrome
@@ -223,7 +250,7 @@ instead of enabling paid overage or switching providers.
     duplicate catch-up reminders. The side panel displays due follow-ups.
 13. Queue edits, notes, summary decisions, and follow-ups survive panel closure
     and browser restart. These local actions remain usable offline, without an
-    account, backend, or configured AI key.
+    account, backend, helper process, or configured AI key.
 14. A JSON export/import round trip preserves the library and review history.
     Reject malformed or unsupported files before changing the library, preserve
     conflicts, and exclude all secrets from export. Never send data to a sync service.

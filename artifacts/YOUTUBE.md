@@ -13,22 +13,23 @@ profile. Groq, Gemini, and local Ollama are optional and run only when I
 request AI. This is a personal desktop Chrome prototype, not a public store
 release.
 
-This demo first recaps save, next read, and approved summaries. Then it explains
-one live local Ollama reading-agent run on a Daily Dose of Data Science library:
-why the model needs tools, Query 1 using Pages to list seven articles with
-topics, Query 2 using Next read for the eight-minute RAG comparison, Query 3
-using Total time to add 187 queued minutes, and Suggested read opening that
-page. Narration was generated locally with Gradium Phonon and my own voice
-clone.
+This demo first recaps Session 3 Ask your library. Then it shows one live local
+Ollama Find pages run on a Daily Dose of Data Science library: the typed topic
+retrieval-augmented generation, Search, Fetch page, Open Library, Notes, and
+Dashboard, the notebook approval card, three recommendation cards, Add to
+library, the Prefab dashboard with the next read in the side panel, and a
+second run that refuses the notebook write in read-only mode. Narration was generated locally with Gradium
+Phonon and my own voice clone.
 
 Chapters:
 
-- 0:00 What ReadSlot already does
-- 0:08 Ask your library
-- 0:16 Query 1 uses Pages
-- 0:27 Query 2 uses Next read
-- 0:38 Query 3 uses Total time
-- 0:52 Make time for what matters
+- 0:00 Session 3 Ask your library
+- 0:08 Type a topic in Find pages
+- 0:16 Five MCP chips
+- 0:28 Three cards, then Add one page
+- 0:38 Prefab in the side panel
+- 0:48 Read-only refuses the write
+- 0:54 Make time for what matters
 
 Files: readslot-demo.mp4, readslot-demo.srt, readslot-poster.png.
 
