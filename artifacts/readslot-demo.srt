@@ -1,55 +1,43 @@
 1
-00:00:00,000 --> 00:00:07,850
-ReadSlot already saves a page, picks one next read, and asks Groq, Gemini, or local Ollama for a summary you approve.
+00:00:00,000 --> 00:00:06,400
+Session 3 already asks the local library with Pages, Next read, and Total time.
 
 2
-00:00:08,000 --> 00:00:09,024
-Ask your library.
-
-3
-00:00:09,024 --> 00:00:10,730
+00:00:08,000 --> 00:00:10,567
 This run uses local Ollama.
 
+3
+00:00:10,567 --> 00:00:14,160
+I type retrieval-augmented generation in Find pages.
+
 4
-00:00:10,730 --> 00:00:15,850
-The model cannot see these saved pages, so each turn has to call a tool.
+00:00:16,000 --> 00:00:20,834
+Search, Fetch page, Open Library, Notes, and Dashboard follow.
 
 5
-00:00:16,000 --> 00:00:20,822
-I ask for queued pages, queued minutes, and a ten-minute next read.
+00:00:20,834 --> 00:00:23,520
+I approve the notebook write.
 
 6
-00:00:20,822 --> 00:00:22,430
-Query one uses Pages.
+00:00:28,000 --> 00:00:29,716
+Three recommendation cards appear.
 
 7
-00:00:22,430 --> 00:00:26,850
-It lists seven pages with topics such as Chunking and Embeddings.
+00:00:29,716 --> 00:00:32,720
+I add one page to the library.
 
 8
-00:00:27,000 --> 00:00:31,975
-Query two carries that list and uses Next read with ten minutes.
+00:00:38,000 --> 00:00:43,040
+Prefab paints queued pages, the next read, and the recommendations.
 
 9
-00:00:31,975 --> 00:00:36,120
-The tool picks RAG versus Graph RAG versus Agentic RAG.
+00:00:48,000 --> 00:00:51,680
+A second run in read-only mode refuses the write.
 
 10
-00:00:38,000 --> 00:00:40,157
-Query three uses Total time.
+00:00:54,000 --> 00:00:58,060
+Find pages, keep every tool result visible.
 
 11
-00:00:40,157 --> 00:00:47,060
-Its purpose is to add the queued minutes, and it returns 187 minutes across 7 pages.
-
-12
-00:00:47,060 --> 00:00:50,080
-Then Suggested read opens the eight-minute page.
-
-13
-00:00:52,000 --> 00:00:58,611
-Ask your library, keep every tool result visible, then open the suggested page.
-
-14
-00:00:58,611 --> 00:00:59,120
+00:00:58,060 --> 00:00:58,640
 ReadSlot.

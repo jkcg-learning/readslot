@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addCapture,
   emptyLibrary,
@@ -13,6 +13,10 @@ import {
   type Summary,
 } from "../../src/domain/library";
 import { changeLibrary, loadLibrary } from "../../src/storage/library";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const early = "2026-12-10T10:00:00.000Z";
 const later = "2026-12-12T10:00:00.000Z";
@@ -91,6 +95,23 @@ describe("reading choices", () => {
       expect(() =>
         addCapture(library, { url, title: "Bad", sourceText: "" }),
       ).toThrow();
+  });
+  it("adds a link-only recommendation without source text", () => {
+    const fetchPage = vi.fn();
+    vi.stubGlobal("fetch", fetchPage);
+    const library = emptyLibrary();
+    addCapture(library, {
+      url: "https://example.com/rag",
+      title: "RAG intro",
+      sourceText: "",
+    });
+    expect(library.items[0]?.url).toBe("https://example.com/rag");
+    expect(library.items[0]?.title).toBe("RAG intro");
+    expect(library.items[0]?.sourceText).toBe("");
+    expect(library.items[0]?.status).toBe("queued");
+    expect(library.items[0]?.sourceKind).toBe("article");
+    expect(library.items[0]?.estimatedMinutes).toBeNull();
+    expect(fetchPage).not.toHaveBeenCalled();
   });
 });
 

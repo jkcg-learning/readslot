@@ -6,7 +6,7 @@ export const agentStepSchema = z
     thought: z.string().trim().min(1).max(500),
     action: z.enum(["tool", "final"]),
     tool: z.string().max(60),
-    argumentsJson: z.string().max(2_000),
+    argumentsJson: z.string().max(8_000),
     answer: z.string().max(4_000),
   })
   .strict()

@@ -15,3 +15,8 @@ playwright-report/
 marketing/
 *.safetensors
 .DS_Store
+mcp-server/.venv/
+mcp-server/**/*.egg-info/
+mcp-server/**/__pycache__/
+.pytest_cache/
+.vitest/

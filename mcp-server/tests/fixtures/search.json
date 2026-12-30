@@ -1,0 +1,18 @@
+{
+  "Heading": "Retrieval-augmented generation",
+  "AbstractText": "RAG retrieves documents and then generates an answer.",
+  "AbstractURL": "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+  "AbstractSource": "Wikipedia",
+  "Results": [
+    {
+      "Text": "Retrieval-augmented generation - Wikipedia",
+      "FirstURL": "https://en.wikipedia.org/wiki/Retrieval-augmented_generation"
+    }
+  ],
+  "RelatedTopics": [
+    {
+      "Text": "RAG retrieves documents before a model writes an answer.",
+      "FirstURL": "https://example.com/rag"
+    }
+  ]
+}

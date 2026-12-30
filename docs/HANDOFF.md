@@ -1,98 +1,57 @@
-# ReadSlot 0.1.1 handoff
+# ReadSlot 0.1.2 handoff
 
 ## Deliverables
 
-- `artifacts/readslot-0.1.1-chrome.zip`: loadable unpacked Chrome package after extraction.
-- `.output/chrome-mv3`: ready-to-load local extension directory.
-- `artifacts/readslot-demo.mp4`: 60-second hybrid demo with the owner's local clone narration.
-- `artifacts/readslot-demo.srt`: captions; `readslot-poster.png`: opening image.
-- `artifacts/YOUTUBE.md`: upload copy and chapters. No upload has been performed.
-- `artifacts/manifest.json` and `SHA256SUMS`: checked metadata and file hashes.
+- `.output/chrome-mv3`: ready-to-load local extension directory after `npm run build`.
+- `artifacts/readslot-0.1.2-chrome.zip`: loadable unpacked Chrome package after extraction, when that ZIP is present.
+- Ask your library stays on saved pages and does not call MCP.
+- Find pages is a separate box. It stays off until **Enable local MCP** is on and the local Python helper is running.
+- Optional helper start command from the repository root: `mcp-server/.venv/bin/python -m readslot_mcp.server`.
+- Optional `--read-only` refuses notebook writes for that process. A write header cannot turn writes back on.
 
 ```text
-entrypoints/           Chrome side panel and background worker
+entrypoints/           Chrome side panel, background worker, Prefab renderer
 src/domain/            Validated local records, queue/review/backup rules
 src/storage/           Transactional IndexedDB
 src/browser/           Explicit capture and reminders
-src/ai/                Optional bounded Groq requests
-src/ui/                Now, Library, detail, and Settings
-tests/                 Unit boundaries, real browser journey, synthetic article
-marketing/video/       Independent Remotion source, narration/capture tools
-artifacts/             Packaged outputs and upload copy
-docs/                  Approved product, architecture, decisions, licensing
+src/ai/                Optional Groq, Gemini Flash, Ollama, and MCP client
+src/ui/                Now, Library, detail, Settings, Find pages
+mcp-server/            Local Python MCP helper, notebook, Prefab authoring
+tests/                 Unit boundaries, MCP contracts, real browser journey
+docs/                  Product, architecture, decisions, licensing
 ```
 
-## Actual verification
+## Product in this version
 
-| Check                                         | Result                                                                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `npm run lint`                                | Passed ESLint, exported-symbol documentation, and Prettier                                                    |
-| `npm run typecheck`                           | Passed strict TypeScript and WXT type generation                                                              |
-| `npm test`                                    | 25 tests passed, including first-save permissions, denial, and navigation races                               |
-| `npm run build`                               | Chrome MV3 build passed; approximately 449 KB unpacked                                                        |
-| `npm run test:e2e`                            | Production manifest; no initial site grants; first Save, second site, local edits, and offline restart passed |
-| `npm run zip`                                 | Chrome package created; approximately 135 KB                                                                  |
-| Dependency audit                              | Zero reported vulnerabilities after the lint-tool patch override                                              |
-| Video `check` and `compositions`              | Passed; ReadSlotDemo is 1920 × 1080, 30 fps, 1,800 frames                                                     |
-| Remotion still, transition draft, full render | Executed successfully                                                                                         |
-| `npm run video:package`                       | Passed metadata assertions and packaged the files with hashes                                                 |
-| Final FFprobe                                 | Exactly 60 seconds; H.264, yuv420p, 30 fps, AAC/48 kHz stereo                                                 |
-| Audio measurement                             | Approximately -16.1 LUFS and -1.34 dBTP after two-pass normalization                                          |
-| Visual inspection                             | Opening, reading/review stills, every-five-second contact sheet, final frame, and raw recording crop checked  |
-| Speech-content check                          | Local faster-whisper 1.2.1 / tiny.en recovered the narration; no video upload                                 |
-| Studio                                        | Actual ReadSlotDemo preview loaded and was inspected through an isolated browser                              |
+ReadSlot 0.1.2 is a private Chrome side-panel library. Save, queue, notes, and Ask your library run in Chrome with no helper process. Ask your library uses `list_saved_pages`, `choose_next_read`, and `sum_reading_minutes`.
 
-Local tools: Node 26.13.1, npm 11.20.0, FFmpeg 7.1. WXT 0.21.5;
-Remotion 4.0.549. Voice rendering used ptts 0.8.5 with public Phonon 31m English
-and the owner-supplied `.safetensors` clone. The embedding and weights are not
-committed. Captions follow generated phrase timing; the machine transcript is
-not a word-perfect alignment or proof of voice identity.
+Find pages searches a topic, fetches one public page, looks up Open Library, saves a research brief, and shows a Prefab dashboard. Chip labels are Search, Fetch page, Open Library, Notes, and Dashboard. Recommendation cards come from tool-backed HTTPS URLs. **Add to library** is an owner click that saves a link-only item and does not open the page.
 
-The MVP was merged through PR #2; default-branch CI passed at `efd0f6c`.
-The first-save permission fix is tracked separately in issue #3 and the private
-ReadSlot Delivery board. Its card moves to Done after merge and green
-default-branch CI.
+Settings **Optional local MCP** holds **Enable local MCP**, **Disable local MCP**, and **Read-only research**. After enable, research writes wait for Approve / Refuse unless read-only is on. Provider keys stay in Chrome session storage and are not sent to Python.
 
-The owner's extracted `artifacts/readslot-0.1.0-chrome/` directory was verified
-against the original ZIP before updating its generated files to 0.1.1. Keep that
-folder path and reload ReadSlot in `chrome://extensions`; do not remove/reinstall
-it. The extension identity and local storage schema stay the same. New downloads
-use the 0.1.1 ZIP. No change to the completed video was needed for this patch.
+The packaged 60-second film recaps Session 3 Ask your library, then shows one live local Ollama Find pages run: the typed topic, Search, Fetch page, Open Library, Notes, and Dashboard, the notebook approval card, recommendation cards, Add to library, Prefab, and the read-only write refusal. This handoff does not choose a new release number and does not create a tag. See `docs/RELEASE.md`.
+
+## Verification from this handoff
+
+| Check               | Result                                                                   |
+| ------------------- | ------------------------------------------------------------------------ |
+| `npm run lint`      | ESLint reported no issues. Prettier reported all matched files in style. |
+| `npm run typecheck` | Strict TypeScript and WXT type generation passed.                        |
+| `npm test`          | 104 unit tests passed.                                                   |
+| `npm run test:mcp`  | 56 MCP contract tests passed.                                            |
+| `npm run build`     | Production unpacked extension built.                                     |
+| `npm run test:e2e`  | Unpacked-extension journey passed.                                       |
+
+Live Groq Find pages was not completed because Groq quota was reached. The packaged film used local Ollama `llama3.2` with the started MCP helper. Gemini Flash was not used for this recapture. Native Chrome consent dialogs are not automated.
 
 ## Privacy, cost, and limits
 
-The installed app needs no hosted service, account, Docker, or background local
-server. It stores data in the current Chrome profile. The owner supplies a Groq
-key only for requested AI; it lives in trusted session storage and never enters
-exports. No paid service was enabled. Sign-in, sync, and mobile remain deferred.
+The installed app needs no hosted service, account, Docker, or cloud database. Save, queue, and notes stay in the current Chrome profile. Find pages uses the local helper on `127.0.0.1` only after the owner enables MCP. Groq and Gemini keys last for the browser session. Ollama needs no key. No paid service is required.
 
-The summary in the demo is a labeled manually authored fixture; the edit/approve
-actions are real. Live Groq access was not tested because no runtime key was
-supplied. OS notification delivery and the owner's normal Chrome profile need
-the owner's installation/use. The browser test uses an isolated profile and
-production manifest. It verifies scoped requests and user gestures, simulates
-native consent through Chrome's extension manager, and activates the site with
-Chrome's real optional-permission API. Native consent dialog interaction is not
-automated. All source/notes in the footage are synthetic.
+The helper never opens IndexedDB and never receives provider keys. Fetch blocks non-public HTTPS targets, including CGNAT `100.64.0.0/10`. Unknown research modes fail closed to read-only. Notebook write errors on a missing file say nothing was written.
 
-Audio has been decoded, measured, and transcribed locally; a full human listening
-review of voice likeness and pacing was not claimed. Listen before YouTube
-publication. The final file and source are complete; no stand-in voice was used.
+Local storage and import share a 20 MB bound. Export before removing the extension or profile.
 
-Local storage and import share a 20 MB bound to keep saved libraries restorable.
-Writes beyond it fail atomically. Export before removing the extension/profile.
-The one-snapshot store is a bounded shortcut; use measured latency to decide
-when separate per-item stores are needed.
+## Next increments
 
-## Genesis coverage and next increments
-
-Responsibilities were handled directly by the primary agent: product/design,
-technology/layout/licensing, architecture/privacy, frontend, AI adapter, DX,
-testing, documentation, and video. No delegated subagents were used. Backend,
-native-mobile, cloud-platform, and production-deployment work was omitted for
-the approved local scope.
-
-Next: try a seven-day personal reading routine; verify the owner's live Groq
-and OS notifications; tune reading estimates/next-up behavior from actual use.
-Consider per-item storage only if measured write latency warrants it. Accounts,
-cross-computer sync, and mobile remain separate future decisions.
+Verify the owner's live Groq and Gemini providers. Listening to the packaged narration remains useful before upload. Do not mark issue #15 Done until merge and green default-branch CI. Production releases and legal review stay human-owned. The next release bump stays with the owner in `docs/RELEASE.md`.
