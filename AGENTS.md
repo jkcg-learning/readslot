@@ -136,12 +136,14 @@ Follow `docs/RELEASE.md`. The next change reads that file and asks the owner
 which bump the release is. The agent does not choose the number and does not
 create the tag.
 
-## Local handoff
+## Local workspace
 
-When resuming unfinished work, read `.genesis/handoff.md` if it exists. Check
-that its branch and issue match before using it, then open only the files it
-names. When pausing unfinished work or switching harness, overwrite it with the
-issue, the branch, the last check and its result, the files that matter, one
-failed approach to skip, and the next action. A decision another person needs
-goes in `docs/`, not in the handoff. `.genesis/` is ignored by Git, and a harness
-may still send the file to its model provider, so it holds work state only.
+When resuming unfinished work, read `.genesis/README.md` if it exists, then the
+files it names, starting with `.genesis/handoff.md` when that file exists. Check
+that its branch and issue match before using it, then open only the files those
+notes name. When pausing unfinished work or switching harness, overwrite it with
+the issue, the branch, the last check and its result, the files that matter, one
+failed approach to skip, and the next action. Refresh `.genesis/context.md` and
+`.genesis/work/current.md`. `.genesis/` is ignored by Git, and a harness may
+still send those files to its model provider, so they hold work state only. A
+decision another person needs goes in `docs/`, not in the local workspace.

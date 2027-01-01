@@ -6,11 +6,15 @@ alwaysApply: false
 
 # AI draft and eval gates
 
-- Call Groq or Gemini only after an explicit UI action or `npm run eval:baseline`.
+- Call Groq, Gemini, or local Ollama only after an explicit UI action or
+  `npm run eval:baseline`. Ollama needs no key and stays on this computer.
 - Stream the reply, validate the completed JSON against the insights schema, and
   retry once with the validation error. A second failure changes no approved data.
 - Never approve a summary or create a follow-up from model output.
 - Never bundle, log, export, or commit a provider key. Load eval keys only from
   the process environment or gitignored `.env.local`.
+- Ask your library stays on saved pages and does not call MCP. Find pages may
+  call the local helper on `127.0.0.1` only after Enable local MCP. Do not send
+  provider keys to Python.
 - Write live success, valid-JSON rate, latency, and cost to `docs/EVAL.md`.
   Mocked unit tests are not live results.

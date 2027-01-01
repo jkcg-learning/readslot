@@ -16,6 +16,13 @@ succeeded for `jkcg-learning`.
 Work starts after owner acceptance. Move a card to Done only after default-branch
 CI is green. Production releases and legal review stay human-owned issues.
 
+## Issue #17 — Refresh the ReadSlot bootstrap contract after Find pages
+
+Decision: **Do now**. The owner asked to bootstrap this existing repository on
+31 December 2026. Refresh the ignored local workspace README, the `AGENTS.md`
+resume notes, and the stale delivery, release, and Cursor AI-eval facts after
+Find pages landed. Do not choose a version, create a tag, or change the license.
+
 ## Issue #15 — Add Find pages: topic search, three recommendations, and Open Library
 
 Decision: **Do now**. The owner approved the design in
@@ -24,8 +31,8 @@ Ask your library stays on saved pages and does not call MCP. Find pages is a
 separate box that searches a topic, calls Open Library, recommends pages to
 read, and lets the owner add a link-only item. Wikipedia as a summary chip is
 replaced. Native messaging, paid search, and capturing article text from Add
-to library stay deferred. Do not mark this issue Done until merge and green
-default-branch CI.
+to library stay deferred. Status: merged in PR #16; default-branch CI passed at
+`7364183`; issue #15 is Done.
 
 ## Issue #14 — Connect a local Python MCP server to Ask your library
 
@@ -39,7 +46,8 @@ library stays on saved pages. Find pages calls the helper for `search_web`,
 `fetch_page`, `search_open_library`, `research_notes`, and
 `show_research_dashboard`. Research writes need read-only refusal or owner
 approval. Native messaging, backup of research notes, and paid search stay
-deferred.
+deferred. Status: merged in PR #16; default-branch CI passed at `7364183`;
+issue #14 is Done.
 
 ## Issue #12 — Add local Ollama to the model list
 
