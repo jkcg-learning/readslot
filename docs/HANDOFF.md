@@ -37,7 +37,7 @@ The packaged 60-second film recaps Session 3 Ask your library, then shows one li
 | ------------------- | ------------------------------------------------------------------------ |
 | `npm run lint`      | ESLint reported no issues. Prettier reported all matched files in style. |
 | `npm run typecheck` | Strict TypeScript and WXT type generation passed.                        |
-| `npm test`          | 104 unit tests passed.                                                   |
+| `npm test`          | 109 unit tests passed.                                                   |
 | `npm run test:mcp`  | 56 MCP contract tests passed.                                            |
 | `npm run build`     | Production unpacked extension built.                                     |
 | `npm run test:e2e`  | Unpacked-extension journey passed.                                       |
@@ -54,4 +54,4 @@ Local storage and import share a 20 MB bound. Export before removing the extensi
 
 ## Next increments
 
-Verify the owner's live Groq and Gemini providers. Listening to the packaged narration remains useful before upload. Do not mark issue #15 Done until merge and green default-branch CI. Production releases and legal review stay human-owned. The next release bump stays with the owner in `docs/RELEASE.md`.
+Verify the owner's live Groq and Gemini providers. Listening to the packaged narration remains useful before upload. Issue #15 is Done after PR #16 and green default-branch CI. Production releases and legal review stay human-owned. The next release bump stays with the owner in `docs/RELEASE.md`.

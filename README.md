@@ -152,7 +152,7 @@ or deleting its profile data. The local store is not an encrypted vault.
 | `npm run check`                                                                 | Lint, typecheck, unit, MCP, build, and e2e gates            |
 | `npm run demo:capture`                                                          | Record synthetic demo flows in a separate profile           |
 | `npm run demo:live`                                                             | Record one live Groq stream into README stills              |
-| `npm run demo:agent`                                                            | Record one live Groq reading-agent run                      |
+| `npm run demo:agent`                                                            | Record one live Find pages run                              |
 | `npm run demo:package-live`                                                     | Turn that recording into the landscape MP4                  |
 | `npm run video:setup`                                                           | Install pinned video dependencies                           |
 | `npm run video:render`                                                          | Export the 60-second `ReadSlotDemo` MP4                     |
